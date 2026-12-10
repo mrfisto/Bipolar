@@ -1,0 +1,48 @@
+name: Build plugin
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+            extra: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          # Fallback when Apple Silicon runners are busy: an Intel Mac builds the same universal binary
+          - os: macos-15-intel
+            name: macOS-Intel-runner
+            extra: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          - os: windows-latest
+            name: Windows
+            extra: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.extra }}
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      # macOS: zip with ditto so the .app keeps its permissions and signature
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p out
+          cd build/Bipolar_artefacts/Release
+          ditto -c -k --keepParent "Standalone/Bipolar.app" "$GITHUB_WORKSPACE/out/Bipolar (App).zip"
+          ditto -c -k --keepParent "VST3/Bipolar.vst3" "$GITHUB_WORKSPACE/out/Bipolar (VST3).zip"
+          ditto -c -k --keepParent "AU/Bipolar.component" "$GITHUB_WORKSPACE/out/Bipolar (AU).zip"
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p out
+          cp -r build/Bipolar_artefacts/Release/VST3 build/Bipolar_artefacts/Release/Standalone out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bipolar-${{ matrix.name }}
+          path: out
