@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Patch version="1" name="Esempio 3 bande" currentScene="2">
+  <Nodes>
+    <Node id="1" type="graph_in" x="30.0" y="240.0" bypass="0"/>
+    <Node id="2" type="graph_out" x="1040.0" y="260.0" bypass="0"/>
+    <Node id="3" type="clean_di" x="470.0" y="60.0" bypass="0">
+      <Param id="level" value="0.0"/>
+      <Param id="phase" value="0.0"/>
+      <Param id="align" value="0.0"/>
+      <Param id="lowcut" value="10.0"/>
+      <Param id="highcut" value="20000.0"/>
+    </Node>
+    <Node id="4" type="splitter" x="220.0" y="200.0" bypass="0">
+      <Param id="mode" value="2.0"/>
+      <Param id="low" value="150.0"/>
+      <Param id="high" value="1200.0"/>
+    </Node>
+    <Node id="5" type="gain_vca" x="470.0" y="300.0" bypass="0">
+      <Param id="gain" value="-4.0"/>
+      <Param id="pan" value="0.0"/>
+      <Param id="depth" value="1.0"/>
+    </Node>
+    <Node id="6" type="feedback" x="470.0" y="480.0" bypass="1">
+      <Param id="amount" value="0.5"/>
+      <Param id="delay" value="0.0"/>
+      <Param id="tone" value="6000.0"/>
+    </Node>
+    <Node id="7" type="mixer" x="740.0" y="140.0" bypass="0">
+      <Param id="level1" value="0.0"/>
+      <Param id="pan1" value="0.0"/>
+      <Param id="phase1" value="0.0"/>
+      <Param id="mute1" value="0.0"/>
+      <Param id="level2" value="0.0"/>
+      <Param id="pan2" value="0.0"/>
+      <Param id="phase2" value="0.0"/>
+      <Param id="mute2" value="0.0"/>
+      <Param id="level3" value="0.0"/>
+      <Param id="pan3" value="0.0"/>
+      <Param id="phase3" value="0.0"/>
+      <Param id="mute3" value="0.0"/>
+      <Param id="level4" value="0.0"/>
+      <Param id="pan4" value="0.0"/>
+      <Param id="phase4" value="0.0"/>
+      <Param id="mute4" value="0.0"/>
+      <Param id="master" value="0.0"/>
+    </Node>
+  </Nodes>
+  <Cables>
+    <Cable type="audio" src="1" srcPort="0" dst="4" dstPort="0"/>
+    <Cable type="audio" src="4" srcPort="0" dst="3" dstPort="0"/>
+    <Cable type="audio" src="4" srcPort="2" dst="6" dstPort="0"/>
+    <Cable type="audio" src="3" srcPort="0" dst="7" dstPort="0"/>
+    <Cable type="audio" src="5" srcPort="0" dst="7" dstPort="1"/>
+    <Cable type="audio" src="6" srcPort="0" dst="7" dstPort="2"/>
+    <Cable type="audio" src="7" srcPort="0" dst="2" dstPort="0"/>
+    <Cable type="audio" src="4" srcPort="1" dst="5" dstPort="0"/>
+  </Cables>
+  <Scenes>
+    <Scene index="0">
+      <NodeState id="1" bypass="0"/>
+      <NodeState id="2" bypass="0"/>
+      <NodeState id="3" bypass="0">
+        <Param id="align" value="0.0"/>
+        <Param id="highcut" value="20000.0"/>
+        <Param id="level" value="0.0"/>
+        <Param id="lowcut" value="10.0"/>
+        <Param id="phase" value="0.0"/>
+      </NodeState>
+      <NodeState id="4" bypass="0">
+        <Param id="high" value="1200.0"/>
+        <Param id="low" value="150.0"/>
+        <Param id="mode" value="2.0"/>
+      </NodeState>
+      <NodeState id="5" bypass="0">
+        <Param id="depth" value="1.0"/>
+        <Param id="gain" value="-4.0"/>
+        <Param id="pan" value="0.0"/>
+      </NodeState>
+      <NodeState id="6" bypass="1">
+        <Param id="amount" value="0.5"/>
+        <Param id="delay" value="0.0"/>
+        <Param id="tone" value="6000.0"/>
+      </NodeState>
+      <NodeState id="7" bypass="0">
+        <Param id="level1" value="0.0"/>
+        <Param id="level2" value="0.0"/>
+        <Param id="level3" value="0.0"/>
+        <Param id="level4" value="0.0"/>
+        <Param id="master" value="0.0"/>
+        <Param id="mute1" value="0.0"/>
+        <Param id="mute2" value="0.0"/>
+        <Param id="mute3" value="0.0"/>
+        <Param id="mute4" value="0.0"/>
+        <Param id="pan1" value="0.0"/>
+        <Param id="pan2" value="0.0"/>
+        <Param id="pan3" value="0.0"/>
+        <Param id="pan4" value="0.0"/>
+        <Param id="phase1" value="0.0"/>
+        <Param id="phase2" value="0.0"/>
+        <Param id="phase3" value="0.0"/>
+        <Param id="phase4" value="0.0"/>
+      </NodeState>
+    </Scene>
+    <Scene index="2">
+      <NodeState id="1" bypass="0"/>
+      <NodeState id="2" bypass="0"/>
+      <NodeState id="3" bypass="0">
+        <Param id="align" value="0.0"/>
+        <Param id="highcut" value="20000.0"/>
+        <Param id="level" value="0.0"/>
+        <Param id="lowcut" value="10.0"/>
+        <Param id="phase" value="0.0"/>
+      </NodeState>
+      <NodeState id="4" bypass="0">
+        <Param id="high" value="1200.0"/>
+        <Param id="low" value="150.0"/>
+        <Param id="mode" value="2.0"/>
+      </NodeState>
+      <NodeState id="5" bypass="0">
+        <Param id="depth" value="1.0"/>
+        <Param id="gain" value="-4.0"/>
+        <Param id="pan" value="0.0"/>
+      </NodeState>
+      <NodeState id="6" bypass="1">
+        <Param id="amount" value="0.5"/>
+        <Param id="delay" value="0.0"/>
+        <Param id="tone" value="6000.0"/>
+      </NodeState>
+      <NodeState id="7" bypass="0">
+        <Param id="level1" value="0.0"/>
+        <Param id="level2" value="0.0"/>
+        <Param id="level3" value="0.0"/>
+        <Param id="level4" value="0.0"/>
+        <Param id="master" value="0.0"/>
+        <Param id="mute1" value="0.0"/>
+        <Param id="mute2" value="0.0"/>
+        <Param id="mute3" value="0.0"/>
+        <Param id="mute4" value="0.0"/>
+        <Param id="pan1" value="0.0"/>
+        <Param id="pan2" value="0.0"/>
+        <Param id="pan3" value="0.0"/>
+        <Param id="pan4" value="0.0"/>
+        <Param id="phase1" value="0.0"/>
+        <Param id="phase2" value="0.0"/>
+        <Param id="phase3" value="0.0"/>
+        <Param id="phase4" value="0.0"/>
+      </NodeState>
+    </Scene>
+  </Scenes>
+</Patch>

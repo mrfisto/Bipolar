@@ -24,7 +24,7 @@ Instead of a fixed linear signal chain, Bipolar is a **node graph**: effect node
 
 ## Current Phase
 
-**Milestone 1 — in progress.** Done: engine (graph, execution plan, latency compensation, Feedback rule), Global I/O, utility nodes, Clean DI, Patch/Scene model and file format, offline test. Next: minimal canvas UI. Studio-first (see *Milestones*). Work only on the current milestone unless asked otherwise; do not start nodes from later milestones.
+**Milestone 1 — built, waiting for the author's test in a DAW.** Engine, Global I/O, utility nodes, Clean DI, Patch/Scene model, minimal canvas UI (`Source/UI/`) and offline tests are done. The UI spec for the author's Figma refinement is `docs/UI-spec.md`: when a Figma design arrives, adapt the UI to it. Studio-first (see *Milestones*). Work only on the current milestone unless asked otherwise; do not start nodes from later milestones.
 
 ---
 

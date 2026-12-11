@@ -20,6 +20,7 @@ public:
         pAlign = &addParam ("align", "Align", 0, 5, 0, "ms");
         pLowCut = &addParam ("lowcut", "Low Cut", 10, 300, 10, "Hz"); // 10 Hz = off
         pHighCut = &addParam ("highcut", "High Cut", 500, 20000, 20000, "Hz"); // 20 kHz = off
+        pLowCut->skewCentre = 60.0f; pHighCut->skewCentre = 4000.0f;
     }
     juce::String getTypeId() const override { return "clean_di"; }
     juce::String getDisplayName() const override { return "Clean DI"; }

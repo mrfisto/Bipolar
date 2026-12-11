@@ -39,6 +39,8 @@ public:
         pMode = &addParam ("mode", "Mode", 0, 2, 0);              // 0 = copies, 1 = 2 bands, 2 = 3 bands
         pLow = &addParam ("low", "Low X", 40, 1000, 150, "Hz");
         pHigh = &addParam ("high", "High X", 300, 8000, 1200, "Hz");
+        pMode->choices = { "Copie", "2 bande", "3 bande" };
+        pLow->skewCentre = 200.0f; pHigh->skewCentre = 1500.0f;
     }
     juce::String getTypeId() const override { return "splitter"; }
     juce::String getDisplayName() const override { return "Splitter"; }
@@ -211,6 +213,7 @@ public:
         pAmount = &addParam ("amount", "Amount", 0, 0.95f, 0.5f);
         pDelay = &addParam ("delay", "Extra Delay", 0, 500, 0, "ms");
         pTone = &addParam ("tone", "Tone", 200, 12000, 6000, "Hz");
+        pTone->skewCentre = 2000.0f; pDelay->skewCentre = 100.0f;
     }
     juce::String getTypeId() const override { return "feedback"; }
     juce::String getDisplayName() const override { return "Feedback"; }

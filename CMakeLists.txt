@@ -42,7 +42,9 @@ target_sources(Bipolar PRIVATE
     Source/Engine/AudioGraph.cpp
     Source/Engine/PatchModel.cpp
     Source/PluginProcessor.cpp
-    Source/PluginEditor.cpp)
+    Source/PluginEditor.cpp
+    Source/UI/NodeView.cpp
+    Source/UI/GraphCanvas.cpp)
 
 target_include_directories(Bipolar PUBLIC Source)
 
@@ -65,4 +67,12 @@ if(BIPOLAR_TESTS)
     target_sources(BipolarTest PRIVATE tests/OfflineTest.cpp)
     target_compile_definitions(BipolarTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(BipolarTest PRIVATE Bipolar juce::juce_audio_utils juce::juce_dsp)
+endif()
+
+# UI snapshot (renders the editor to a PNG): cmake -DBIPOLAR_TESTS=ON, run with xvfb-run on Linux
+if(BIPOLAR_TESTS)
+    juce_add_console_app(BipolarUISnapshot PRODUCT_NAME "BipolarUISnapshot")
+    target_sources(BipolarUISnapshot PRIVATE tests/UISnapshot.cpp)
+    target_compile_definitions(BipolarUISnapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(BipolarUISnapshot PRIVATE Bipolar juce::juce_audio_utils juce::juce_dsp)
 endif()

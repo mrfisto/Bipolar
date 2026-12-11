@@ -34,6 +34,10 @@ struct NodeParam
     const bool toggle;
     std::atomic<float> value;
 
+    // UI hints, set once when the node is built (message thread).
+    juce::StringArray choices;     // non-empty: integer parameter shown as a menu (index = value)
+    float skewCentre = 0.0f;       // > 0: knob centre value (e.g. frequencies feel logarithmic)
+
     float get() const { return value.load (std::memory_order_relaxed); }
     void set (float v) { value.store (juce::jlimit (minValue, maxValue, v), std::memory_order_relaxed); }
 };
