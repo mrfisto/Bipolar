@@ -309,6 +309,12 @@ int main()
             check (std::abs (1200.0f * std::log2 (hz / f)) < 3.0f, "Tuner", juce::String (f, 2) + " Hz -> " + juce::String (hz, 2) + " Hz");
         }
 
+        // Tuner off: no reading
+        p.apvts.getParameter ("tunerOn")->setValueNotifyingHost (0.0f);
+        render (sine (41.2f, 0.3f, (int) sr / 4), 512);
+        check (p.inputStage.tunerHz.load() == 0.0f, "Tuner switched off: no reading");
+        p.apvts.getParameter ("tunerOn")->setValueNotifyingHost (1.0f);
+
         // Gate: hiss below threshold is silenced, notes pass
         p.apvts.getParameter ("gateThr")->setValueNotifyingHost (p.apvts.getParameter ("gateThr")->convertTo0to1 (-50.0f));
         std::vector<float> hiss ((size_t) sr);

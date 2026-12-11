@@ -58,6 +58,7 @@ private:
     std::atomic<float>* pGateRel = nullptr;
     std::atomic<float>* pOutLevel = nullptr;
     std::atomic<float>* pSlam = nullptr;
+    std::atomic<float>* pTunerOn = nullptr;
 
     std::atomic<int> requestedScene { 0 };
     int appliedScene = 0;

@@ -27,6 +27,12 @@ GlobalBar::GlobalBar (BipolarProcessor& p, GraphCanvas& c) : proc (p), canvas (c
         proc.patch.storeScene (s);
         canvas.showMessage ("Scene " + juce::String (s + 1) + " stored", false);
     };
+    tunerButton.setClickingTogglesState (true);
+    tunerButton.setTooltip ("Tuner on/off");
+    tunerButton.onStateChange = [this] { tunerButton.setButtonText (tunerButton.getToggleState() ? "ON" : "OFF"); repaint (tunerArea); };
+    tunerAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "tunerOn", tunerButton);
+    addAndMakeVisible (tunerButton);
+
     newPatch.onClick = [this] { proc.patch.loadDefault(); canvas.showMessage ("New patch", false); };
     openBtn.onClick = [this] { openPatch(); };
     saveBtn.onClick = [this] { savePatch(); };
@@ -172,7 +178,7 @@ void GlobalBar::paint (juce::Graphics& g)
     {
         g.setColour (theme::textDim);
         g.setFont (juce::FontOptions (13.0f));
-        g.drawText ("--", t.withTrimmedBottom (14), juce::Justification::centred);
+        g.drawText (tunerButton.getToggleState() ? "--" : "Tuner off", t.withTrimmedBottom (14), juce::Justification::centred);
     }
 }
 
@@ -190,6 +196,7 @@ void GlobalBar::resized()
     { auto a = inputArea.withTrimmedTop (14); for (auto* k : { &inGain, &gateThr, &gateHold, &gateRel }) place (*k, a.removeFromLeft (kw)); }
     r.removeFromLeft (14);
     tunerArea = r.removeFromLeft (150);
+    tunerButton.setBounds (tunerArea.getRight() - 38, tunerArea.getY() - 1, 38, 15);
     r.removeFromLeft (14);
     outputArea = r.removeFromLeft (kw * 2);
     { auto a = outputArea.withTrimmedTop (14); place (slam, a.removeFromLeft (kw)); place (outLevel, a.removeFromLeft (kw)); }

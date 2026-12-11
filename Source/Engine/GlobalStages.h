@@ -28,8 +28,8 @@ public:
         gain.setCurrentAndTargetValue (gain.getTargetValue());
     }
 
-    // thresholdDb <= -96 disables the gate.
-    void process (float* L, float* R, int n, float gainDb, float thresholdDb, float holdMs, float releaseMs)
+    // thresholdDb <= -96 disables the gate. tunerOn = false: no pitch analysis (saves CPU).
+    void process (float* L, float* R, int n, float gainDb, float thresholdDb, float holdMs, float releaseMs, bool tunerOn = true)
     {
         gain.setTargetValue (juce::Decibels::decibelsToGain (gainDb));
         const bool gateOn = thresholdDb > -95.9f;
@@ -43,7 +43,7 @@ public:
             const float g = gain.getNextValue();
             L[i] *= g; R[i] *= g;
             const float mono = 0.5f * (L[i] + R[i]);
-            tuner.push (mono);
+            if (tunerOn) tuner.push (mono);
 
             if (gateOn)
             {
@@ -56,6 +56,7 @@ public:
             else gateGain = 1.0f;
         }
 
+        if (! tunerOn) { tunerCount = 0; tunerHz.store (0.0f, std::memory_order_relaxed); return; }
         tunerCount += n;
         if (tunerCount >= tunerEvery)
         {

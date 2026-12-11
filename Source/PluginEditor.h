@@ -31,6 +31,8 @@ private:
     juce::TextButton scenes[bp::PatchModel::numScenes];
     juce::TextButton storeScene { "Store scene" }, newPatch { "New" }, openBtn { "Open" }, saveBtn { "Save" };
     juce::Label patchName;
+    juce::TextButton tunerButton { "ON" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tunerAttachment;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::String tunerNote, tunerHz;
     float tunerCents = 0.0f;

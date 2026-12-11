@@ -18,6 +18,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BipolarProcessor::createLayo
                                                   AudioParameterFloatAttributes().withLabel ("ms")));
     l.add (db ("outLevel", "Output Level", -60.0f, 12.0f, 0.0f));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "slam", 1 }, "Slam", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f));
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "tunerOn", 1 }, "Tuner", true));
     l.add (std::make_unique<AudioParameterChoice> (ParameterID { "scene", 1 }, "Scene",
                                                    StringArray { "1", "2", "3", "4", "5", "6", "7", "8" }, 0));
     for (int i = 1; i <= numMacros; ++i)
@@ -37,6 +38,7 @@ BipolarProcessor::BipolarProcessor()
     pGateRel = apvts.getRawParameterValue ("gateRel");
     pOutLevel = apvts.getRawParameterValue ("outLevel");
     pSlam = apvts.getRawParameterValue ("slam");
+    pTunerOn = apvts.getRawParameterValue ("tunerOn");
     apvts.addParameterListener ("scene", this);
     startTimerHz (30);
 }
@@ -76,7 +78,7 @@ void BipolarProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     float* L = buffer.getWritePointer (0);
     float* R = buffer.getWritePointer (1);
 
-    inputStage.process (L, R, n, pInGain->load(), pGateThr->load(), pGateHold->load(), pGateRel->load());
+    inputStage.process (L, R, n, pInGain->load(), pGateThr->load(), pGateHold->load(), pGateRel->load(), pTunerOn->load() > 0.5f);
     for (int off = 0; off < n; off += maxBlock)
         engine.process (L + off, R + off, juce::jmin (maxBlock, n - off));
     outputStage.process (L, R, n, pOutLevel->load(), pSlam->load());
