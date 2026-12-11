@@ -6,7 +6,7 @@
 
 Instead of a fixed linear signal chain, Bipolar is a **node graph**: effect nodes, utility nodes and modulation sources are connected with **stereo audio cables** and **Control Voltage (CV) cables**, between a fixed **Global Input** and **Global Output** stage. The whole graph is recalled through **Patches & Scenes**.
 
-**Identity:** Bipolar aims to **sound unique**, not to replicate existing gear. Its character comes from the graph (combinations no pedalboard can do), from modulation (sound that reacts to how you play) and from experimental nodes. "Style" nodes are reference starting points that may evolve into original characters. For this reason there is **no NAM capture support** (captures are static snapshots that cannot be modulated); `.wav` IRs are supported for cabinets and creative convolution.
+**Identity:** Bipolar aims to **sound unique**, not to replicate existing gear. Its character comes from the graph (combinations no pedalboard can do), from modulation (sound that reacts to how you play) and from experimental nodes. "Style" nodes are reference starting points that may evolve into original characters. For this reason there is **no NAM capture support** (captures are static snapshots that cannot be modulated); `.wav` IRs are supported for cabinets and creative convolution (users get them from IR libraries such as TONE3000; no third-party IRs ship with Bipolar).
 
 **Audience & genres:** a product for **every bassist** (and producer) working in **metal, industrial and ambient / experimental** music. Rock and pop are not targets. Ease of use is the first priority. The full product vision is in `docs/VISION.md` — read it before design decisions.
 
@@ -296,4 +296,4 @@ docs/          design notes, UI spec
 ## Ideas for Later (not planned)
 - **Looper** for live practice/performance.
 - **MIDI out** of tracked notes, to drive external synths in the DAW.
-- **Single optional NAM node** (not an insert on every node), only if ever needed for recording.
+- **Optional NAM capture — decided against for now (author, after milestone 2).** Captures replicate existing sounds; Bipolar creates new ones. Re-evaluate only **after beta testing**, and only if it makes commercial sense. If ever added: one `.nam` "Capture" choice per rig inside the Voice stage (Amp + Cab), not before milestone 3, never used in factory patches.

@@ -110,3 +110,10 @@ notice that it uses advanced routing.
 - JUCE licence: commercial licence for a closed/paid product, or open source (AGPLv3).
 - Apple code signing and notarisation; Windows installer.
 - A preset library of 20–30 genre patches with assigned goal macros.
+
+## Decisions to re-check after beta testing
+
+- **NAM captures:** not supported (captures replicate existing sounds, Bipolar creates new ones).
+  Re-evaluate only if beta testers show it matters commercially. If ever added: an optional `.nam`
+  "Capture" choice per rig in the Voice stage, never in factory patches. Cabinet `.wav` IRs are
+  supported; users bring their own (e.g. from TONE3000).
