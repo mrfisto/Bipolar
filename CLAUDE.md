@@ -22,6 +22,7 @@ Instead of a fixed linear signal chain, Bipolar is a **node graph**: effect node
 - **Always reply in Italian** in the conversation, in plain language. Explain technical choices with musical/practical consequences ("what you will hear", "what you will see"), not just code terms.
 - Before large changes or new design decisions, **propose and wait for confirmation**. Small fixes inside the current milestone can be done directly.
 - Report honestly: what was built, what was tested and how, what is still missing or uncertain.
+- **Author's rig (for tuning sounds):** 4-string active bass, mostly played with a pick, E standard tuning. Target users also play 5/6-string and low tunings (see *Low tunings*).
 
 ---
 
