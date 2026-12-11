@@ -17,6 +17,38 @@ int main (int argc, char** argv)
     proc.prepareToPlay (48000.0, 256);
 
     auto& m = proc.patch;
+    juce::File out (argc > 1 ? juce::String (argv[1]) : juce::String ("ui.png"));
+    auto writePng = [] (const juce::Image& img, const juce::File& f)
+    {
+        f.deleteFile();
+        juce::FileOutputStream os (f);
+        juce::PNGImageFormat().writeImageToStream (img, os);
+        std::printf ("Image: %s\n", f.getFullPathName().toRawUTF8());
+    };
+
+    // 1. The default rig, as a new user sees it (zoomed to fit)
+    {
+        std::unique_ptr<BipolarEditor> ed (dynamic_cast<BipolarEditor*> (proc.createEditor()));
+        ed->setSize (1280, 760);
+        juce::AudioBuffer<float> buf (2, 256); juce::MidiBuffer midi;
+        for (int b = 0; b < 100; ++b)
+        {
+            for (int i = 0; i < 256; ++i)
+            {
+                const float v = 0.4f * std::sin (2.0f * juce::MathConstants<float>::pi * 41.2f * (float) (b * 256 + i) / 48000.0f);
+                buf.setSample (0, i, v); buf.setSample (1, i, v);
+            }
+            proc.processBlock (buf, midi);
+        }
+        ed->getCanvas().syncViews();
+        ed->getCanvas().fitAll();
+        ed->getCanvas().tick();
+        writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), out.getSiblingFile (out.getFileNameWithoutExtension() + "-default.png"));
+        check (m.getNodes().size() == 9, "Default rig shown (9 nodes)");
+    }
+
+    // 2. Example patch + canvas cable logic
+    m.loadMinimal();
     for (auto& c : std::vector<Cable> (m.getCables())) m.disconnect (c);
     const int di = m.getNodes()[2].id;
     m.moveNode (PatchModel::inputId, 30, 240);
@@ -80,12 +112,7 @@ int main (int argc, char** argv)
     canvas.tick();
     ed->resized();
 
-    auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f);
-    juce::File out (argc > 1 ? juce::String (argv[1]) : juce::String ("ui.png"));
-    out.deleteFile();
-    juce::FileOutputStream os (out);
-    juce::PNGImageFormat().writeImageToStream (img, os);
-    std::printf ("Image: %s\n", out.getFullPathName().toRawUTF8());
+    writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), out);
 
     // Save the example patch for the repository
     if (argc > 2) juce::File (argv[2]).replaceWithText (m.toValueTree().toXmlString());

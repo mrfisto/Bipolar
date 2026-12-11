@@ -31,6 +31,7 @@ void GraphCanvas::applyTransform()
 
 void GraphCanvas::resized()
 {
+    if (pendingFit) fitAll();
     applyTransform();
     status.setBounds (getLocalBounds().removeFromBottom (24).reduced (10, 2));
 }
@@ -46,6 +47,7 @@ NodeView* GraphCanvas::viewFor (int id) const
 void GraphCanvas::syncViews()
 {
     std::map<int, bool> present;
+    int created = 0;
     for (auto& e : patch.getNodes())
     {
         present[e.id] = true;
@@ -62,6 +64,7 @@ void GraphCanvas::syncViews()
             world.addAndMakeVisible (*nv);
             v = nv.get();
             views[e.id] = std::move (nv);
+            ++created;
         }
         if (! v->isMoving()) v->setTopLeftPosition ((int) e.x, (int) e.y);
     }
@@ -72,7 +75,21 @@ void GraphCanvas::syncViews()
     }
     if (! present.count (selected)) selected = -1;
     for (auto& [id, v] : views) { v->syncFromModel(); v->repaint(); }
+    if (created >= 2) { pendingFit = true; fitAll(); }   // a new / loaded patch: show all of it
     world.repaint();
+}
+
+void GraphCanvas::fitAll()
+{
+    if (getWidth() <= 0 || getHeight() <= 0 || views.empty()) return;
+    pendingFit = false;
+    juce::Rectangle<int> box;
+    for (auto& [id, v] : views) box = box.isEmpty() ? v->getBounds() : box.getUnion (v->getBounds());
+    const float avW = (float) getWidth() - 40.0f, avH = (float) getHeight() - 64.0f;
+    zoom = juce::jlimit (0.4f, 1.0f, juce::jmin (avW / (float) box.getWidth(), avH / (float) box.getHeight()));
+    offset = { ((float) getWidth() - (float) box.getWidth() * zoom) * 0.5f - (float) box.getX() * zoom,
+               (avH - (float) box.getHeight() * zoom) * 0.5f + 20.0f - (float) box.getY() * zoom };
+    applyTransform();
 }
 
 void GraphCanvas::tick()

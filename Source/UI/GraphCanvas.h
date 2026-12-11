@@ -18,6 +18,7 @@ public:
 
     void tick();                                    // ~30 Hz from the editor: meters, knobs, cable pulse
     void syncViews();                               // rebuild/move node views after a patch change
+    void fitAll();                                  // zoom/pan so that every node is visible
 
     // Used by NodeView
     void select (int id);
@@ -69,6 +70,7 @@ private:
     int statusTicks = 0;
     int selected = -1;
     float zoom = 1.0f;
+    bool pendingFit = false;
     juce::Point<float> offset { 0.0f, 0.0f };
 
     // Cable being drawn

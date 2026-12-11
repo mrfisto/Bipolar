@@ -169,6 +169,16 @@ right, audio ports first, then CV ports. Port name next to it (11, `textDim`).
 | **Gain / VCA** | In, Gain CV → Out | Gain, Pan, CV Depth |
 | **Feedback** | In → Out | Amount (0–0.95), Extra Delay (0–500 ms), Tone |
 | **Clean DI** | In → Out | Level, Phase, Align (0–5 ms), Low Cut, High Cut |
+| **Compressor** (M2) | In → Out, Gain red. CV | Squash, Attack, Release, Blend, Level |
+| **Alpha·Omega** (M2) | In → Out | Drive, Alpha/Omega, Dynamics, Growl, Bite, Blend, Bass, Mid, Mid Freq, Treble, Level |
+| **Triband Drive** (M2) | In → Out | Drive, Type (Tube/Grind/Fuzz), Dynamics, Grunt, Attack, High Drive, Fizz, Low X, High X, Low/Mid/High Level |
+| **Supa Fuzz** (M2) | In → Out | Sustain, Tone, Bias, Dynamics, Blend, Level |
+| **Amp + Cab** (M2, the Voice stage) | In → Out | Amp A/B (Clean/Grind/Modern/Vintage), Gain A/B, Cab A/B (Tight/Deep/IR file/Off), A/B blend, Phase B, Align B, Width, Level; buttons **IR A / IR B: load…** |
+| **5-Band EQ** (M2) | In → Out | Bass, Low Mid + freq, High Mid + freq, Treble, High Cut, Level |
+
+**Dynamics** (every drive): 0 = levelled, always full-on (metal); 50 = natural, like a pedal;
+100 = very touch-sensitive (soft playing cleans up). Worth a dedicated control design: it is the
+same concept on every drive.
 
 In the next milestones about 30 nodes arrive (some with many controls, e.g. Dual Amp). Please plan for:
 **collapsible/expandable** nodes, **pages or sections** inside large nodes, and room for a small

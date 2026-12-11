@@ -59,10 +59,21 @@ NodeView::NodeView (GraphCanvas& c, int nodeId, NodePtr n) : canvas (c), id (nod
         controls.push_back (std::move (ctl));
     }
 
+    for (int slot = 0; slot < node->getNumFileSlots(); ++slot)
+    {
+        auto b = std::make_unique<juce::TextButton>();
+        b->setButtonText (fileButtonText (slot));
+        b->setTooltip ("Load a .wav impulse response");
+        b->onClick = [this, slot] { showFileMenu (slot); };
+        addAndMakeVisible (*b);
+        fileButtons.push_back (std::move (b));
+        shownPaths.add (node->getFilePath (slot));
+    }
+
     const int cols = columns();
     const int rows = cols > 0 ? ((int) controls.size() + cols - 1) / cols : 0;
     const int w = juce::jmax (node->getNumAudioIns() == 0 || node->getNumAudioOuts() == 0 ? 110 : 150, cols * cellW + 16) + 2 * margin;
-    setSize (w, knobsTop() + rows * cellH + (rows > 0 ? 6 : 4));
+    setSize (w, fileSlotsTop() + (int) fileButtons.size() * fileRowH + (rows > 0 || ! fileButtons.empty() ? 6 : 4));
     shownBypass = node->bypassed.load();
 }
 
@@ -72,6 +83,46 @@ int NodeView::columns() const
 {
     const int n = (int) controls.size();
     return juce::jmin (n, n > 9 ? 4 : 3);
+}
+
+int NodeView::fileSlotsTop() const
+{
+    const int cols = columns();
+    const int rows = cols > 0 ? ((int) controls.size() + cols - 1) / cols : 0;
+    return knobsTop() + rows * cellH;
+}
+
+juce::String NodeView::fileButtonText (int slot) const
+{
+    const auto path = node->getFilePath (slot);
+    if (path.isEmpty()) return node->getFileSlotName (slot) + ": load...";
+    const juce::File f (juce::File::isAbsolutePath (path) ? path : juce::String());
+    return node->getFileSlotName (slot) + ": " + (f.existsAsFile() ? f.getFileNameWithoutExtension() : "missing " + path.fromLastOccurrenceOf ("/", false, false));
+}
+
+void NodeView::showFileMenu (int slot)
+{
+    juce::PopupMenu m;
+    m.addItem (1, "Load " + node->getFileSlotName (slot) + "...");
+    m.addItem (2, "Remove", node->getFilePath (slot).isNotEmpty());
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (fileButtons[(size_t) slot].get()),
+                     [safe = juce::Component::SafePointer<NodeView> (this), slot] (int r)
+    {
+        if (safe == nullptr) return;
+        if (r == 2) { safe->canvas.patch.clearNodeFile (safe->id, slot); safe->syncFromModel(); }
+        if (r != 1) return;
+        auto start = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Bipolar").getChildFile ("IR");
+        if (! start.isDirectory()) start = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
+        safe->chooser = std::make_unique<juce::FileChooser> ("Load impulse response", start, "*.wav;*.aif;*.aiff");
+        safe->chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                    [safe, slot] (const juce::FileChooser& fc)
+        {
+            if (safe == nullptr || fc.getResult() == juce::File()) return;
+            const auto err = safe->canvas.patch.loadNodeFile (safe->id, slot, fc.getResult());
+            safe->canvas.showMessage (err.isEmpty() ? "Loaded " + fc.getResult().getFileName() : err, err.isNotEmpty());
+            safe->syncFromModel();
+        });
+    });
 }
 
 int NodeView::knobsTop() const
@@ -112,7 +163,6 @@ PortRef NodeView::portAt (juce::Point<float> pos) const
 void NodeView::resized()
 {
     const int cols = columns();
-    if (cols == 0) return;
     const int x0 = (getWidth() - cols * cellW) / 2;
     for (size_t i = 0; i < controls.size(); ++i)
     {
@@ -123,6 +173,8 @@ void NodeView::resized()
         if (c.button) { c.button->setBounds (cell.withSizeKeepingCentre (cellW - 8, 22)); }
         if (c.label)  { c.label->setBounds (cell.withTrimmedTop (44).withHeight (16)); }
     }
+    for (size_t i = 0; i < fileButtons.size(); ++i)
+        fileButtons[i]->setBounds (margin + 8, fileSlotsTop() + (int) i * fileRowH + 2, getWidth() - 2 * margin - 16, fileRowH - 6);
 }
 
 void NodeView::paint (juce::Graphics& g)
@@ -208,6 +260,12 @@ void NodeView::syncFromModel()
         if (c->button && c->button->getToggleState() != (v > 0.5f))
             c->button->setToggleState (v > 0.5f, juce::dontSendNotification);
     }
+    for (int slot = 0; slot < (int) fileButtons.size(); ++slot)
+        if (node->getFilePath (slot) != shownPaths[slot])
+        {
+            shownPaths.set (slot, node->getFilePath (slot));
+            fileButtons[(size_t) slot]->setButtonText (fileButtonText (slot));
+        }
     const bool b = node->bypassed.load();
     const float m = node->meter.load();
     if (b != shownBypass) { shownBypass = b; repaint(); }

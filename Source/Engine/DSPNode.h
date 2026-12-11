@@ -81,6 +81,21 @@ public:
     virtual bool isFeedback() const { return false; }
     virtual void capture (const StereoIn&, int) {}
 
+    // File slots (e.g. the IRs of the amp/cab node). Message thread only. loadFile() reads and
+    // prepares the file off the audio thread and hands it over without blocking; it returns an
+    // empty string on success or a message for the user. The path is remembered for the patch.
+    virtual int getNumFileSlots() const { return 0; }
+    virtual juce::String getFileSlotName (int) const { return {}; }
+    virtual juce::String loadFile (int, const juce::File&) { return "This node has no file slots"; }
+    virtual void clearFile (int) {}
+    juce::String getFilePath (int slot) const { return slot >= 0 && slot < filePaths.size() ? filePaths[slot] : juce::String(); }
+    // Keeps a path that could not be loaded (file missing), so saving the patch does not lose it.
+    void rememberFilePath (int slot, const juce::String& path)
+    {
+        while (filePaths.size() <= slot) filePaths.add ({});
+        filePaths.set (slot, path);
+    }
+
     std::vector<std::unique_ptr<NodeParam>>& getParams() { return params; }
     NodeParam* findParam (const juce::String& id)
     {
@@ -103,6 +118,7 @@ protected:
     }
 
     std::vector<std::unique_ptr<NodeParam>> params;
+    juce::StringArray filePaths;
 
 private:
     double preparedRate = 0.0;

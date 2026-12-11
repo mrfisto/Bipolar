@@ -116,6 +116,18 @@ void PatchModel::setParam (int nodeId, const juce::String& paramId, float value)
         if (auto* p = e->node->findParam (paramId)) p->set (value);
 }
 
+juce::String PatchModel::loadNodeFile (int nodeId, int slot, const juce::File& file)
+{
+    auto* e = findNode (nodeId);
+    if (e == nullptr) return "Node not found";
+    return e->node->loadFile (slot, file);
+}
+
+void PatchModel::clearNodeFile (int nodeId, int slot)
+{
+    if (auto* e = findNode (nodeId)) e->node->clearFile (slot);
+}
+
 void PatchModel::setBypass (int nodeId, bool b)
 {
     if (auto* e = findNode (nodeId)) e->node->bypassed.store (b);
@@ -178,6 +190,14 @@ juce::ValueTree PatchModel::toValueTree() const
             pv.setProperty ("value", p->get(), nullptr);
             n.appendChild (pv, nullptr);
         }
+        for (int slot = 0; slot < e.node->getNumFileSlots(); ++slot)
+            if (auto path = e.node->getFilePath (slot); path.isNotEmpty())
+            {
+                juce::ValueTree fv ("File");
+                fv.setProperty ("slot", slot, nullptr);
+                fv.setProperty ("path", path, nullptr);
+                n.appendChild (fv, nullptr);
+            }
         ns.appendChild (n, nullptr);
     }
     root.appendChild (ns, nullptr);
@@ -250,7 +270,18 @@ juce::String PatchModel::fromValueTree (const juce::ValueTree& v)
         if (type == "graph_out") { if (id != outputId) return "Invalid output node id"; hasOut = true; }
         node->bypassed.store ((bool) n["bypass"]);
         for (auto p : n)
-            if (auto* np = node->findParam (p["id"].toString())) np->set ((float) p["value"]);
+            if (p.hasType ("Param"))
+                if (auto* np = node->findParam (p["id"].toString())) np->set ((float) p["value"]);
+        for (auto f : n)
+            if (f.hasType ("File"))
+            {
+                const int slot = f["slot"];
+                const juce::String path = f["path"].toString();
+                const juce::File file (juce::File::isAbsolutePath (path) ? path : juce::String());
+                // A missing file keeps its path (the patch can be fixed later); the cab falls back to built-in.
+                if (! file.existsAsFile() || node->loadFile (slot, file).isNotEmpty())
+                    node->rememberFilePath (slot, path);
+            }
         newNodes.push_back ({ id, node, (float) n["x"], (float) n["y"] });
         maxId = juce::jmax (maxId, id);
     }
@@ -292,13 +323,48 @@ juce::String PatchModel::fromValueTree (const juce::ValueTree& v)
     return err;
 }
 
-void PatchModel::loadDefault()
+void PatchModel::loadMinimal()
 {
     clear();
-    name = "Init";
+    name = "Clean";
     const int di = nextId++;
     nodes.push_back ({ di, createNode ("clean_di"), 360, 200 });
     cables = { { inputId, 0, di, 0, false }, { di, 0, outputId, 0, false } };
+    publish();
+    sendChangeMessage();
+}
+
+void PatchModel::loadDefault()
+{
+    // Genre-oriented starting rig (metal / industrial): the lows stay clean and tight, the rest is
+    // distorted and goes through amp + cab, then a final EQ. Every block is ready to tweak.
+    //   In -> Compressor -> Splitter (2 bands, 150 Hz) -> Low:  Clean DI ----------------> Mixer -> EQ -> Out
+    //                                                  -> High: Alpha-Omega -> Amp + Cab ->
+    clear();
+    name = "Init";
+    auto add = [this] (const char* type, float x, float y) { const int id = nextId++; nodes.push_back ({ id, createNode (type), x, y }); return id; };
+    auto set = [this] (int id, const char* param, float v) { if (auto* p = findNode (id)->node->findParam (param)) p->set (v); };
+    findNode (inputId)->x = 20;  findNode (inputId)->y = 240;
+    const int comp = add ("compressor", 160, 200);
+    const int split = add ("splitter", 390, 200);
+    const int clean = add ("clean_di", 640, 40);
+    const int drive = add ("alpha_omega", 640, 330);
+    const int amp = add ("dual_amp", 950, 330);
+    const int mix = add ("mixer", 1250, 120);
+    const int eq = add ("bass_eq", 1520, 160);
+    findNode (outputId)->x = 1780; findNode (outputId)->y = 240;
+
+    set (comp, "squash", 35);
+    set (split, "mode", 1); set (split, "low", 150);
+    set (clean, "lowcut", 30);
+    set (drive, "drive", 55); set (drive, "dynamics", 30); set (drive, "blend", 100); set (drive, "character", 60);
+    set (amp, "again", 15);
+    set (mix, "level2", -3);
+    cables = { { inputId, 0, comp, 0, false }, { comp, 0, split, 0, false },
+               { split, 0, clean, 0, false }, { split, 1, drive, 0, false },
+               { drive, 0, amp, 0, false },
+               { clean, 0, mix, 0, false }, { amp, 0, mix, 1, false },
+               { mix, 0, eq, 0, false }, { eq, 0, outputId, 0, false } };
     publish();
     sendChangeMessage();
 }

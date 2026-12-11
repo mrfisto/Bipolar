@@ -23,6 +23,7 @@ public:
     static constexpr int titleH = 26;
     static constexpr int rowH = 18;       // one port row
     static constexpr int cellW = 56, cellH = 64;
+    static constexpr int fileRowH = 28;
 
     NodeView (GraphCanvas&, int nodeId, NodePtr node);
     ~NodeView() override;
@@ -59,11 +60,17 @@ private:
     juce::Rectangle<float> body() const { return getLocalBounds().toFloat().reduced ((float) margin, 0.0f); }
     juce::Rectangle<float> bypassArea() const;
     void showMenu();
+    void showFileMenu (int slot);
+    juce::String fileButtonText (int slot) const;
+    int fileSlotsTop() const;
 
     GraphCanvas& canvas;
     const int id;
     NodePtr node;
     std::vector<std::unique_ptr<Control>> controls;
+    std::vector<std::unique_ptr<juce::TextButton>> fileButtons;   // IR slots...
+    juce::StringArray shownPaths;
+    std::unique_ptr<juce::FileChooser> chooser;
     juce::ComponentDragger dragger;
     bool moving = false, cabling = false, shownBypass = false;
     float shownMeter = 0.0f;

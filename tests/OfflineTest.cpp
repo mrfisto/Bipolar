@@ -104,10 +104,71 @@ std::vector<float> bassRiff (int len)
     }
     return x;
 }
+
+// Runs one node directly (no graph) on a mono signal copied to both channels. Returns the left output.
+std::vector<float> runNode (DSPNode& node, const std::vector<float>& in, int blk = block, std::vector<float>* cvOut = nullptr)
+{
+    std::vector<float> outL (in.size()), outR (in.size()), cv (in.size());
+    std::vector<float> zeros ((size_t) blk, 0.0f);
+    for (size_t off = 0; off < in.size(); off += (size_t) blk)
+    {
+        const int n = (int) std::min ((size_t) blk, in.size() - off);
+        StereoIn si { in.data() + off, in.data() + off };
+        StereoOut so { outL.data() + off, outR.data() + off };
+        std::vector<const float*> cvIns ((size_t) node.getNumCVIns(), zeros.data());
+        std::vector<float*> cvOuts ((size_t) node.getNumCVOuts(), cv.data() + off);
+        ProcessIO io;
+        io.numSamples = n; io.audioIn = &si; io.audioOut = &so;
+        io.cvIn = cvIns.data(); io.cvOut = cvOuts.data();
+        node.process (io);
+    }
+    if (cvOut != nullptr) *cvOut = cv;
+    return outL;
+}
+
+NodePtr makeNode (const char* type)
+{
+    auto n = createNode (type);
+    n->forcePrepare (sr, block);
+    return n;
+}
+
+void setP (DSPNode& n, const char* id, float v) { n.findParam (id)->set (v); }
+
+// Harmonic distortion + noise: share of the signal that is not the sine at frequency f.
+float thd (const std::vector<float>& x, float f, int from, int to)
+{
+    const double period = sr / f;                      // measure over whole periods only
+    to = from + (int) (std::floor ((to - from) / period) * period);
+    double a = 0, b = 0, e = 0;
+    for (int i = from; i < to; ++i)
+    {
+        const double w = 2.0 * juce::MathConstants<double>::pi * f * i / sr;
+        a += x[(size_t) i] * std::sin (w); b += x[(size_t) i] * std::cos (w); e += (double) x[(size_t) i] * x[(size_t) i];
+    }
+    const int n = to - from;
+    a *= 2.0 / n; b *= 2.0 / n;
+    const double fund = 0.5 * (a * a + b * b);
+    const double total = e / n;
+    return (float) std::sqrt (juce::jmax (0.0, total - fund) / juce::jmax (1.0e-12, total));
+}
+
+float dbRatio (float a, float b) { return juce::Decibels::gainToDecibels (a / juce::jmax (1.0e-9f, b), -200.0f); }
+
+// Soft note then loud note (20 dB apart) at frequency f: returns loud/soft output ratio in dB.
+float dynamicRange (DSPNode& node, float f)
+{
+    node.reset();
+    auto soft = sine (f, 0.03f, (int) sr / 2), loud = sine (f, 0.3f, (int) sr / 2);
+    std::vector<float> x (soft); x.insert (x.end(), loud.begin(), loud.end());
+    auto y = runNode (node, x);
+    return dbRatio (rms (y, 36000, 48000), rms (y, 12000, 24000));
+}
 } // namespace
 
 int main()
 {
+    std::setvbuf (stdout, nullptr, _IONBF, 0);
     juce::MessageManager::getInstance();   // the processor owns a timer
     juce::Random rng (1234);
 
@@ -115,10 +176,19 @@ int main()
     {
         AudioGraph g; PatchModel m (g);
         m.setAudioSettings (sr, block);
-        check (g.getLatencySamples() == 0, "Default patch: 0 samples latency");
+        check (g.getLatencySamples() == 0, "Default rig: 0 samples latency");
+        {
+            auto riff = bassRiff ((int) sr * 3);
+            auto out = run (g, riff);
+            bool finite = true; for (float v : out) finite = finite && std::isfinite (v);
+            const float gainDb = juce::Decibels::gainToDecibels (rms (out, 24000, (int) sr * 3) / rms (riff, 24000, (int) sr * 3));
+            check (finite && m.getNodes().size() == 9 && std::abs (gainDb) < 12.0f, "Default rig (comp, split, drive, amp + cab, EQ): valid output, level in range",
+                   juce::String (gainDb, 1) + " dB");
+        }
+        m.loadMinimal();
         auto in = sine (82.4f, 0.5f, (int) sr);
         auto out = run (g, in);
-        check (std::abs (rms (out, 24000, 48000) / rms (in, 24000, 48000) - 1.0f) < 0.01f, "Default patch (Clean DI): sound passes unchanged");
+        check (std::abs (rms (out, 24000, 48000) / rms (in, 24000, 48000) - 1.0f) < 0.01f, "Minimal patch (Clean DI): sound passes unchanged");
 
         const int a = m.addNode ("gain_vca", 300, 100);
         const int b = m.addNode ("gain_vca", 400, 100);
@@ -218,6 +288,7 @@ int main()
     {
         AudioGraph g; PatchModel m (g);
         m.setAudioSettings (sr, block);
+        m.loadMinimal();
         const int di = m.getNodes()[2].id;
         m.setParam (di, "level", 6.0f);
         auto in = sine (82.4f, 0.4f, (int) sr * 2);
@@ -225,7 +296,7 @@ int main()
         std::vector<float> L (in), R (in);
         for (size_t off = 0; off < in.size(); off += block)
         {
-            if (off == (size_t) (sr * 0.5)) m.setBypass (di, true);
+            if (off <= (size_t) (sr * 0.5) && (size_t) (sr * 0.5) < off + block) m.setBypass (di, true);
             if (off == (size_t) (sr * 0.8)) m.setBypass (di, false);
             if (off == (size_t) (sr * 1.2)) { const int v = m.addNode ("gain_vca", 500, 300); m.disconnect ({ di, 0, PatchModel::outputId, 0 }); m.connect ({ di, 0, v, 0 }); m.connect ({ v, 0, PatchModel::outputId, 0 }); }
             g.process (L.data() + off, R.data() + off, block);
@@ -248,6 +319,7 @@ int main()
         const auto xml1 = m.toValueTree().toXmlString();
 
         AudioGraph g2; PatchModel m2 (g2);
+        const size_t nodeCount = m.getNodes().size();
         auto err = m2.fromValueTree (juce::ValueTree::fromXml (xml1));
         check (err.isEmpty() && m2.toValueTree().toXmlString() == xml1, "Patch saved and reloaded identical", err);
 
@@ -255,7 +327,7 @@ int main()
         check (m2.findNode (mx)->node->findParam ("level1")->get() == 0.0f && ! m2.findNode (sp)->node->bypassed.load(), "Scene 1 recalled");
         m2.recallScene (3);
         check (m2.findNode (mx)->node->findParam ("level1")->get() == -12.0f && m2.findNode (sp)->node->bypassed.load(), "Scene 4 recalled");
-        check (m2.fromValueTree (juce::ValueTree ("Banana")).isNotEmpty() && m2.getNodes().size() == 5, "Invalid file refused, current patch untouched");
+        check (m2.fromValueTree (juce::ValueTree ("Banana")).isNotEmpty() && m2.getNodes().size() == nodeCount, "Invalid file refused, current patch untouched");
 
         const int before = (int) m.getCables().size();
         m.removeNode (sp);
@@ -284,7 +356,10 @@ int main()
         };
         auto y = render (riff, 512);
         bool finite = true; for (float v : y) finite = finite && std::isfinite (v);
-        check (finite, "Plugin: bass riff (low B, low E...) valid output");
+        check (finite, "Plugin: bass riff (low B, low E...) through the default rig, valid output");
+
+        p.patch.loadMinimal(); p.runMessageThreadTasks();
+        y = render (riff, 512);
 
         // Block larger than prepared (some hosts do it): processed in chunks
         auto y2 = render (riff, 2048);
@@ -325,7 +400,8 @@ int main()
         check (rms (gn, 12000, 24000) > 0.15f, "Noise gate: the note passes");
 
         // State: save, change, restore
-        const int di = p.patch.getNodes()[2].id;
+        int di = -1;
+        for (auto& e : p.patch.getNodes()) if (e.node->getTypeId() == "clean_di") di = e.id;
         p.patch.setParam (di, "level", -7.0f);
         juce::MemoryBlock state; p.getStateInformation (state);
         p.patch.setParam (di, "level", 3.0f);
@@ -346,6 +422,186 @@ int main()
         sc->setValueNotifyingHost (sc->convertTo0to1 (0.0f)); p.runMessageThreadTasks();
         const float l0b = p.patch.findNode (di)->node->findParam ("level")->get();
         check (l0 == -7.0f && l5 == -20.0f && l0b == -7.0f, "Scene change from the host (scene 1 -> 6 -> 1)", juce::String (l0) + " " + juce::String (l5) + " " + juce::String (l0b));
+    }
+
+    // 9. Milestone 2 nodes ---------------------------------------------------------------------------
+    {
+        auto riff = bassRiff ((int) sr * 2);
+        std::vector<float> hotRiff (riff); for (auto& v : hotRiff) v *= 4.0f;
+        for (auto* type : { "compressor", "bass_eq", "alpha_omega", "triband_drive", "supa_fuzz", "dual_amp" })
+        {
+            auto n = makeNode (type);
+            bool ok = n->getLatencySamples() == 0;
+            float peak = 0;
+            NodeParam* choice = nullptr;
+            for (auto& p : n->getParams()) if (! p->choices.isEmpty()) { choice = p.get(); break; }
+            const int variants = choice != nullptr ? choice->choices.size() : 1;
+            for (int v = 0; v < variants; ++v)
+            {
+                if (choice != nullptr) choice->set ((float) v);
+                for (auto* x : { &riff, &hotRiff })
+                {
+                    auto y = runNode (*n, *x);
+                    for (float s : y) { ok = ok && std::isfinite (s); peak = juce::jmax (peak, std::abs (s)); }
+                }
+            }
+            check (ok && peak < 8.0f, (juce::String (type) + ": valid output on a bass riff (normal and +12 dB), 0 latency").toRawUTF8(),
+                   "peak " + juce::String (peak, 2));
+        }
+
+        // Compressor: squashes a 20 dB jump, reports gain reduction on its CV output
+        {
+            auto c = makeNode ("compressor");
+            setP (*c, "squash", 80); setP (*c, "attack", 2);
+            auto soft = sine (110.0f, 0.03f, (int) sr / 2), loud = sine (110.0f, 0.3f, (int) sr / 2);
+            std::vector<float> x (soft); x.insert (x.end(), loud.begin(), loud.end());
+            std::vector<float> cv;
+            auto y = runNode (*c, x, block, &cv);
+            const float range = dbRatio (rms (y, 36000, 48000), rms (y, 12000, 24000));
+            check (range < 10.0f, "Compressor: a 20 dB jump comes out smaller", juce::String (range, 1) + " dB");
+            check (cv[46000] > 0.2f && cv[20000] < cv[46000], "Compressor: gain reduction CV follows the level", juce::String (cv[20000], 2) + " -> " + juce::String (cv[46000], 2));
+            setP (*c, "blend", 0); c->reset();
+            auto dry = runNode (*c, x);
+            const float makeupDb = juce::Decibels::gainToDecibels (rms (dry, 36000, 48000) / rms (x, 36000, 48000));
+            check (std::abs (makeupDb) < 0.05f, "Compressor: Blend 0 = untouched signal", juce::String (makeupDb, 3) + " dB");
+        }
+
+        // 5-band EQ: flat at default, bands where expected, high cut
+        {
+            auto eq = makeNode ("bass_eq");
+            auto gainAt = [&] (float f)
+            {
+                eq->reset();
+                auto x = sine (f, 0.2f, (int) sr / 2);
+                auto y = runNode (*eq, x);
+                return dbRatio (rms (y, 12000, 24000), rms (x, 12000, 24000));
+            };
+            float worst = 0;
+            for (float f : { 40.0f, 200.0f, 1000.0f, 5000.0f }) worst = juce::jmax (worst, std::abs (gainAt (f)));
+            check (worst < 0.05f, "EQ: flat at default", juce::String (worst, 3) + " dB");
+            setP (*eq, "bass", 12);
+            const float b40 = gainAt (40.0f);
+            setP (*eq, "bass", 0); setP (*eq, "lomid", -12); setP (*eq, "lomidf", 300);
+            const float m300 = gainAt (300.0f);
+            setP (*eq, "lomid", 0); setP (*eq, "highcut", 3000);
+            const float c10k = gainAt (10000.0f);
+            check (b40 > 10.5f && b40 < 12.5f && m300 < -11.0f && m300 > -12.5f && c10k < -24.0f, "EQ: Bass +12 at 40 Hz, Low Mid -12 at 300 Hz, High Cut 3 kHz",
+                   juce::String (b40, 1) + " / " + juce::String (m300, 1) + " / " + juce::String (c10k, 1) + " dB");
+        }
+
+        // Triband Drive: the lows stay clean even at full drive, the mids distort
+        {
+            auto t = makeNode ("triband_drive");
+            setP (*t, "drive", 100); setP (*t, "hidrive", 100); setP (*t, "lowx", 250);
+            auto low = sine (41.2f, 0.3f, (int) sr);
+            setP (*t, "midlvl", -36); setP (*t, "highlvl", -36);
+            auto yl = runNode (*t, low);
+            const float lowThd = thd (yl, 41.2f, 24000, 48000), lowGain = dbRatio (rms (yl, 24000, 48000), rms (low, 24000, 48000));
+            check (lowThd < 0.03f && std::abs (lowGain) < 1.0f, "Triband: low E stays clean with drive at 100 % (low band)",
+                   "THD " + juce::String (lowThd * 100.0f, 2) + " %, gain " + juce::String (lowGain, 2) + " dB");
+            setP (*t, "midlvl", -8); setP (*t, "highlvl", -10); setP (*t, "lowlvl", -36);
+            auto mid = sine (500.0f, 0.3f, (int) sr / 2);
+            setP (*t, "drive", 0); t->reset();
+            const float thd0 = thd (runNode (*t, mid), 500.0f, 12000, 24000);
+            setP (*t, "drive", 100); t->reset();
+            const float thd1 = thd (runNode (*t, mid), 500.0f, 12000, 24000);
+            check (thd1 > 0.2f && thd1 > thd0 * 2.0f, "Triband: the mid band distorts with Drive", "THD " + juce::String (thd0 * 100.0f, 1) + " % -> " + juce::String (thd1 * 100.0f, 1) + " %");
+        }
+
+        // Dynamics on every drive: 0 = levelled (full-on), 100 = touch-sensitive
+        for (auto* type : { "alpha_omega", "triband_drive", "supa_fuzz" })
+        {
+            auto d = makeNode (type);
+            if (d->findParam ("blend") != nullptr) setP (*d, "blend", 100);
+            if (d->findParam ("lowlvl") != nullptr) setP (*d, "lowlvl", -36);
+            setP (*d, "dynamics", 0);   const float r0 = dynamicRange (*d, 220.0f);
+            setP (*d, "dynamics", 50);  const float r50 = dynamicRange (*d, 220.0f);
+            setP (*d, "dynamics", 100); const float r100 = dynamicRange (*d, 220.0f);
+            check (r0 < r50 && r50 < r100 && r100 - r0 > 8.0f, (juce::String (type) + ": Dynamics 0 / 50 / 100 (loud vs soft note, input 20 dB apart)").toRawUTF8(),
+                   juce::String (r0, 1) + " / " + juce::String (r50, 1) + " / " + juce::String (r100, 1) + " dB");
+        }
+
+        // Supa Fuzz: Bias gates the decaying notes
+        {
+            auto f = makeNode ("supa_fuzz");
+            setP (*f, "blend", 100); setP (*f, "sustain", 80);
+            auto quiet = sine (110.0f, 0.01f, (int) sr / 2);
+            const float open = rms (runNode (*f, quiet), 12000, 24000);
+            setP (*f, "bias", 100); f->reset();
+            const float gated = rms (runNode (*f, quiet), 12000, 24000);
+            check (dbRatio (gated, open) < -10.0f, "Supa Fuzz: high Bias chokes quiet notes (gated, sputtering)", juce::String (dbRatio (gated, open), 1) + " dB");
+        }
+
+        // Amp + Cab: IR loading, fallback, patch round trip, cab switching without clicks
+        {
+            auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("bipolar_test_ir.wav");
+            {
+                tmp.deleteFile();
+                juce::WavAudioFormat wav;
+                std::unique_ptr<juce::OutputStream> os (tmp.createOutputStream());
+                std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (os.get(), 44100.0, 1, 24, {}, 0));
+                if (w != nullptr) os.release();
+                juce::AudioBuffer<float> ir (1, 4410);
+                juce::Random r (7);
+                for (int i = 0; i < 4410; ++i) ir.setSample (0, i, (r.nextFloat() * 2.0f - 1.0f) * std::exp (-(float) i / 300.0f));
+                if (w != nullptr) w->writeFromAudioSampleBuffer (ir, 0, 4410);
+            }
+            AudioGraph g; PatchModel m (g);
+            m.setAudioSettings (sr, block);
+            m.loadMinimal();
+            for (auto& c : std::vector<Cable> (m.getCables())) m.disconnect (c);
+            const int amp = m.addNode ("dual_amp", 300, 100);
+            m.connect ({ PatchModel::inputId, 0, amp, 0 }); m.connect ({ amp, 0, PatchModel::outputId, 0 });
+            auto* node = dynamic_cast<DualAmpNode*> (m.findNode (amp)->node.get());
+            auto riffA = bassRiff ((int) sr);
+            auto builtIn = run (g, riffA);
+            const auto badErr = m.loadNodeFile (amp, 0, juce::File::getSpecialLocation (juce::File::currentExecutableFile));
+            check (badErr.isNotEmpty(), "Amp + Cab: a non-audio file is refused with a message", badErr);
+            const auto err = m.loadNodeFile (amp, 0, tmp);
+            bool ready = false;
+            for (int k = 0; k < 200 && ! ready; ++k) { run (g, sine (80.0f, 0.1f, block)); ready = node->isIRReady (0); juce::Thread::sleep (5); }
+            auto withIR = run (g, riffA);
+            bool finite = true; for (float v : withIR) finite = finite && std::isfinite (v);
+            float delta = 0; for (int i = 12000; i < 48000; ++i) delta = juce::jmax (delta, std::abs (withIR[(size_t) i] - builtIn[(size_t) i]));
+            const float irDb = dbRatio (rms (withIR, 12000, 48000), rms (builtIn, 12000, 48000));
+            check (err.isEmpty() && ready && finite && delta > 1.0e-3f, "Amp + Cab: IR loaded (44.1 kHz file, 48 kHz session) and used",
+                   err + " level vs built-in " + juce::String (irDb, 1) + " dB");
+
+            const auto xml = m.toValueTree().toXmlString();
+            AudioGraph g2; PatchModel m2 (g2);
+            m2.setAudioSettings (sr, block);
+            const auto lerr = m2.fromValueTree (juce::ValueTree::fromXml (xml));
+            check (lerr.isEmpty() && m2.findNode (amp)->node->getFilePath (0) == tmp.getFullPathName() && xml.contains ("<File"),
+                   "Amp + Cab: IR path saved in the patch and reloaded", lerr);
+
+            m.clearNodeFile (amp, 0);
+            auto back = run (g, riffA);
+            float d2 = 0; for (int i = 12000; i < 48000; ++i) d2 = juce::jmax (d2, std::abs (back[(size_t) i] - builtIn[(size_t) i]));
+            check (node->getFilePath (0).isEmpty() && d2 < 0.05f, "Amp + Cab: IR removed, back to the built-in cab", juce::String (d2, 4));
+
+            auto steady = sine (82.4f, 0.3f, (int) sr);
+            std::vector<float> L (steady), R (steady);
+            for (size_t off = 0; off < steady.size(); off += block)
+            {
+                if (off <= (size_t) (sr * 0.5) && (size_t) (sr * 0.5) < off + block) m.setParam (amp, "acab", 1.0f);   // Tight -> Deep
+                g.process (L.data() + off, R.data() + off, (int) std::min ((size_t) block, steady.size() - off));
+            }
+            const float before = maxStep (std::vector<float> (L.begin() + 12000, L.begin() + 23000));
+            const float during = maxStep (std::vector<float> (L.begin() + 23500, L.begin() + 26000));
+            check (during < before * 2.0f, "Amp + Cab: switching cab crossfades (no click)", juce::String (during, 4) + " vs " + juce::String (before, 4));
+            tmp.deleteFile();
+        }
+
+        // CPU: the default rig must run much faster than real time
+        {
+            AudioGraph g; PatchModel m (g);
+            m.setAudioSettings (sr, block);
+            auto x = bassRiff ((int) sr * 10);
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            run (g, x);
+            const double secs = (juce::Time::getMillisecondCounterHiRes() - t0) * 0.001;
+            check (secs < 5.0, "Default rig CPU: 10 s of audio processed in", juce::String (secs, 2) + " s (" + juce::String (10.0 / secs, 1) + "x real time)");
+        }
     }
 
     std::printf ("\n%s (%d failures)\n", failures == 0 ? "ALL TESTS PASSED" : "THERE ARE FAILURES", failures);

@@ -30,6 +30,8 @@ public:
     void moveNode (int id, float x, float y);
     void setParam (int nodeId, const juce::String& paramId, float value);
     void setBypass (int nodeId, bool bypassed);
+    juce::String loadNodeFile (int nodeId, int slot, const juce::File& file);   // e.g. an IR
+    void clearNodeFile (int nodeId, int slot);
 
     // Scenes: a snapshot of every node's parameters and bypass.
     void storeScene (int index);
@@ -40,7 +42,8 @@ public:
     // Patch file (ValueTree <Patch version="1">), human-readable as XML.
     juce::ValueTree toValueTree() const;
     juce::String fromValueTree (const juce::ValueTree& v);   // replaces the whole patch
-    void loadDefault();                                       // Input -> Clean DI -> Output
+    void loadDefault();   // genre-oriented starting rig (never an empty patch)
+    void loadMinimal();   // Input -> Clean DI -> Output (tests, troubleshooting)
 
     const std::vector<NodeEntry>& getNodes() const { return nodes; }
     const std::vector<Cable>& getCables() const { return cables; }

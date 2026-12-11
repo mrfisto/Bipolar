@@ -27,7 +27,7 @@ Instead of a fixed linear signal chain, Bipolar is a **node graph**: effect node
 
 ## Current Phase
 
-**Milestone 1 — built and installed by the author (macOS package from CI).** The product vision changed after milestone 1 (Strata view as main UI, genre focus): see `docs/VISION.md`. Engine, Global I/O, utility nodes, Clean DI, Patch/Scene model, minimal canvas UI (`Source/UI/`) and offline tests are done. The UI spec for the author's Figma refinement is `docs/UI-spec.md`: when a Figma design arrives, adapt the UI to it. Studio-first (see *Milestones*). Work only on the current milestone unless asked otherwise; do not start nodes from later milestones.
+**Milestone 2 — core bass rig built** (Compressor, Alpha·Omega, Triband Drive, Supa Fuzz, Amp + Cab with IR loading, 5-Band EQ, genre default patch; covered by the offline test), waiting for the author's listening test. **Milestone 1 — built and installed by the author (macOS package from CI).** The product vision changed after milestone 1 (Strata view as main UI, genre focus): see `docs/VISION.md`. Engine, Global I/O, utility nodes, Clean DI, Patch/Scene model, minimal canvas UI (`Source/UI/`) and offline tests are done. The UI spec for the author's Figma refinement is `docs/UI-spec.md`: when a Figma design arrives, adapt the UI to it. Studio-first (see *Milestones*). Work only on the current milestone unless asked otherwise; do not start nodes from later milestones.
 
 ---
 
@@ -220,7 +220,7 @@ Rules for Bipolar:
 - **No dedicated polyphonic octave node:** polyphony is covered by the Pitch Shifter's two voices.
 
 ### Drives: attack sensitivity
-Every drive/distortion/fuzz node has a `Dynamics` (attack sensitivity) control: **0 = full-on, compressed, always saturated** (metal), up to **100 = strongly touch-sensitive** (drive follows picking dynamics). Attack and sustain can be driven differently through the Attack stratum (Transient/Sustain Splitter).
+Every drive/distortion/fuzz node has a `Dynamics` (attack sensitivity) control: **0 = full-on, compressed, always saturated** (metal), **50 = natural** (like a pedal), up to **100 = strongly touch-sensitive** (drive follows picking dynamics). Implemented once in `DSP/Drive.h` (`DriveDynamics`: envelope-driven gain `(ref/env)^k` into the drive stage). Attack and sustain can be driven differently through the Attack stratum (Transient/Sustain Splitter).
 
 ### Low tunings
 Target instruments go down to ~23 Hz (6-string / baritone drop F#0 = 23.1 Hz, low B = 30.9 Hz, drop A = 27.5 Hz). Tuner, pitch trackers, octave/sub and pitch-following crossovers must work from **20 Hz**. Pitch detection needs one period: ~43 ms at 23 Hz.
@@ -236,7 +236,7 @@ FFT processing adds latency. Allowed only where latency doesn't hurt (e.g. Spect
 ## Milestones
 
 1. **Engine + minimal canvas.** *(done)* CMake/JUCE setup; lock-free graph with execution plan, latency compensation and Feedback rules; Global Input (Gain, Gate, Tuner) & Output (Level, Slam, Limiter); utility nodes (Splitter/Crossover, Mixer, Feedback, Gain/VCA); Clean DI & Phase Mixer; Patch/Scene model and file format; minimal node canvas (now the future *Nodes* view); offline test harness.
-2. **Core bass rig (sounds good on its own).** Studio Bass Compressor, Dual Amp + Dual IR, Alpha·Omega, Triband Drive, 5-Band EQ, Supa Fuzz — every drive with the `Dynamics` control. Genre-oriented default patch.
+2. **Core bass rig (sounds good on its own).** *(built, waiting for listening test)* Studio Bass Compressor, Dual Amp + Dual IR, Alpha·Omega, Triband Drive, 5-Band EQ, Supa Fuzz — every drive with the `Dynamics` control. Genre-oriented default patch.
 3. **Strata view (main UI).** Sub / Body / Grit / Attack / Space built on the graph (fixed crossovers first), effects per stratum, goal macros, Nodes view as expert view, view switcher. Designed from the author's Figma refinement.
 4. **Pitch, reactions & mix awareness.** Pitch Shifter (SubNova behavior, cleaner, + Voice B), Octave / Sub, Pitch-Following Crossover (strata that follow the note), Transient/Sustain Splitter (Attack stratum), Env/Pitch-to-CV Matrix, **reaction rules** in the Strata view, kick-drum **sidechain input**, Mud-Guard Ducker, Mod Source, CV Tools, drag-to-modulate on knobs.
 5. **Aggressive Soul (metal / industrial).** Wavefolder, Frequency Shifter/Ring Mod, Glitch/Stutter, Wave Crush, SYB-5 Synth, Dynamic Filter, Formant Filter; tempo-synced rhythmic gating.
