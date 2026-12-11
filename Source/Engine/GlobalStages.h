@@ -16,7 +16,7 @@ public:
         sr = s;
         gain.reset (sr, 0.02);
         env.set (sr, 0.3f, 30.0f);
-        tuner.prepare (sr, 25.0f, 1200.0f);
+        tuner.prepare (sr, 20.0f, 1200.0f);   // down to drop F#0 (23.1 Hz)
         tunerEvery = (int) (sr * 0.03);
         reset();
     }

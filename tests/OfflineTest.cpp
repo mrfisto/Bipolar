@@ -302,7 +302,7 @@ int main()
         p.apvts.getParameter ("inGain")->setValueNotifyingHost (p.apvts.getParameter ("inGain")->convertTo0to1 (0.0f));
 
         // Tuner on low E and low B
-        for (float f : { 41.2f, 30.87f, 98.0f })
+        for (float f : { 41.2f, 30.87f, 23.12f, 98.0f })
         {
             render (sine (f, 0.3f, (int) sr / 2), 512);
             const float hz = p.inputStage.tunerHz.load();

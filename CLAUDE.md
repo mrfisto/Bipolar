@@ -8,9 +8,11 @@ Instead of a fixed linear signal chain, Bipolar is a **node graph**: effect node
 
 **Identity:** Bipolar aims to **sound unique**, not to replicate existing gear. Its character comes from the graph (combinations no pedalboard can do), from modulation (sound that reacts to how you play) and from experimental nodes. "Style" nodes are reference starting points that may evolve into original characters. For this reason there is **no NAM capture support** (captures are static snapshots that cannot be modulated); `.wav` IRs are supported for cabinets and creative convolution.
 
+**Audience & genres:** a product for **every bassist** (and producer) working in **metal, industrial and ambient / experimental** music. Rock and pop are not targets. Ease of use is the first priority. The full product vision is in `docs/VISION.md` — read it before design decisions.
+
 - Repository: `mrfisto/Bipolar`
 - Sister project: `mrfisto/SubNova` — the linear, "ready to play" multi-effect. It keeps evolving **in parallel** and is the source of most of the existing DSP (see *Reuse from SubNova*). Never break SubNova to serve Bipolar: copy and adapt code into Bipolar.
-- Status: personal project of the author. What happens next (community release, product) will be decided later based on results.
+- Status: developed by the author with a public product in mind. Licence, signing and final names are decided before release (see `docs/VISION.md`).
 
 ---
 
@@ -25,7 +27,7 @@ Instead of a fixed linear signal chain, Bipolar is a **node graph**: effect node
 
 ## Current Phase
 
-**Milestone 1 — built, waiting for the author's test in a DAW.** Engine, Global I/O, utility nodes, Clean DI, Patch/Scene model, minimal canvas UI (`Source/UI/`) and offline tests are done. The UI spec for the author's Figma refinement is `docs/UI-spec.md`: when a Figma design arrives, adapt the UI to it. Studio-first (see *Milestones*). Work only on the current milestone unless asked otherwise; do not start nodes from later milestones.
+**Milestone 1 — built and installed by the author (macOS package from CI).** The product vision changed after milestone 1 (Strata view as main UI, genre focus): see `docs/VISION.md`. Engine, Global I/O, utility nodes, Clean DI, Patch/Scene model, minimal canvas UI (`Source/UI/`) and offline tests are done. The UI spec for the author's Figma refinement is `docs/UI-spec.md`: when a Figma design arrives, adapt the UI to it. Studio-first (see *Milestones*). Work only on the current milestone unless asked otherwise; do not start nodes from later milestones.
 
 ---
 
@@ -106,11 +108,12 @@ Instead of a fixed linear signal chain, Bipolar is a **node graph**: effect node
 
 The engine is powerful; the UI must never require understanding all of it to play.
 
-1. **Three levels of use**, each hidden until needed:
-   - **Play** — pick a patch, use only the Macro Bar and Scenes. No cables visible. This is the live view.
-   - **Edit** — see the graph, turn node knobs, bypass/enable nodes.
-   - **Build** — add nodes, draw cables, create modulations.
-2. **Never start from an empty canvas.** A new patch opens with `Input → Compressor → Amp → EQ → Output` already connected. Ship example patches (e.g. ports of SubNova presets: Daemoni, Supa Fuzz Bass, a clean rig) and insertable **templates** ("3-band split", "clean parallel", "multiband compression", **"Poly Octave"** = Pitch Shifter with Voice A +12 / Voice B −12).
+0. **Do not replicate the physical world.** No pictures of pedals, amp heads or cabinets; controls describe the musical goal, not a circuit (see `docs/VISION.md`).
+1. **Three views**, each hidden until needed:
+   - **Play** — patch, scenes, goal macros, tuner. No cables visible. This is the live view.
+   - **Strata (main view)** — the sound split by role: **Sub, Body, Grit, Attack, Space**. Each stratum holds its effects; split points can follow the played note; **reactions** to playing (dynamics, attack, pitch, technique) are set as plain rules ("when I hit hard → more grit"). This is what every bassist sees first.
+   - **Nodes (expert view)** — the full graph: add nodes, draw audio/CV cables, feedback. Same patch as the Strata view.
+2. **Never start from an empty view.** A new patch opens with a ready genre-oriented Strata setup (clean tight Sub, Grit with drive, Space empty). Ship genre patches (metal, industrial, ambient) with assigned goal macros, and insertable **templates** ("3-band split", "clean parallel", "multiband compression", **"Poly Octave"** = Pitch Shifter with Voice A +12 / Voice B −12).
 3. **Smart insertion:** dropping a node on a cable inserts it in the chain; deleting a node reconnects the cable around it.
 4. **Simple modulation:** drag from a CV output (e.g. LFO) directly onto any knob. The knob shows a ring with the modulation depth. No intermediate nodes required.
 5. **The graph cannot break:** wrong cable types are impossible, cycles only via the Feedback node, output always protected by Slam/Limiter.
@@ -216,6 +219,12 @@ Rules for Bipolar:
 - **Pitch Shifter:** same user-facing behavior as SubNova. On single notes, splices are synchronized to the tracked period (no clicks); on chords pitch sync is not possible, so a good generic splice/crossfade is used (acceptable, not perfect). Verify with the offline click counter against SubNova's measurements (e.g. +4 into fuzz, −12).
 - **No dedicated polyphonic octave node:** polyphony is covered by the Pitch Shifter's two voices.
 
+### Drives: attack sensitivity
+Every drive/distortion/fuzz node has a `Dynamics` (attack sensitivity) control: **0 = full-on, compressed, always saturated** (metal), up to **100 = strongly touch-sensitive** (drive follows picking dynamics). Attack and sustain can be driven differently through the Attack stratum (Transient/Sustain Splitter).
+
+### Low tunings
+Target instruments go down to ~23 Hz (6-string / baritone drop F#0 = 23.1 Hz, low B = 30.9 Hz, drop A = 27.5 Hz). Tuner, pitch trackers, octave/sub and pitch-following crossovers must work from **20 Hz**. Pitch detection needs one period: ~43 ms at 23 Hz.
+
 ### Pitch tracking delay
 Detecting a low note needs at least one period: ~24 ms on low E (41 Hz), ~32 ms on low B (31 Hz). The **audio** is not delayed, but pitch-driven CV/crossover/synth respond after this time. Document it in the UI; never claim instant tracking.
 
@@ -226,13 +235,14 @@ FFT processing adds latency. Allowed only where latency doesn't hurt (e.g. Spect
 
 ## Milestones
 
-1. **Engine + minimal canvas.** CMake/JUCE setup; lock-free graph with execution plan, latency compensation and Feedback rules; Global Input (Gain, Gate, Tuner) & Output (Level, Slam, Limiter); utility nodes (Splitter/Crossover, Mixer, Feedback, Gain/VCA); Clean DI & Phase Mixer; Patch/Scene model and file format; **minimal canvas UI** (add/move nodes, draw cables, knobs inside nodes, bypass) so the graph can be played from day one; offline test harness.
-2. **Core bass rig (sounds good on its own).** Studio Bass Compressor, Dual Amp + Dual IR, Alpha·Omega, Triband Drive, 5-Band EQ, Supa Fuzz. Default patch and first example patches.
-3. **Pitch & modulation.** Pitch Shifter (SubNova behavior, cleaner, + Voice B), Octave / Sub, Pitch-Following Crossover, Transient/Sustain Splitter, Env/Pitch-to-CV Matrix, Mud-Guard Ducker, Mod Source, CV Tools, drag-to-modulate on knobs.
-4. **Aggressive Soul.** Wavefolder, Frequency Shifter/Ring Mod, Glitch/Stutter, Wave Crush, SYB-5 Synth, Dynamic Filter, Formant Filter.
-5. **Ambient Soul.** Spectral Freeze, Granular Cloud, Resonator, Tape Wow & Flutter, Chorus/Dimension, Phaser/Flanger, Tremolo, El Capistan, Descent, Convolver.
-6. **Studio polish.** Play/Edit/Build views, Macro Bar, MIDI Learn for Macros, Scene morph, tail spillover, templates, search box, groups, minimap, multi-bus/stem outputs.
-7. **Live** (before next summer's concerts). Live mode, footswitch/expression pedal workflows on the chosen MIDI controller, setlists, tuner mute, Live Lock / Panic Bypass, CPU and latency checks for stage use.
+1. **Engine + minimal canvas.** *(done)* CMake/JUCE setup; lock-free graph with execution plan, latency compensation and Feedback rules; Global Input (Gain, Gate, Tuner) & Output (Level, Slam, Limiter); utility nodes (Splitter/Crossover, Mixer, Feedback, Gain/VCA); Clean DI & Phase Mixer; Patch/Scene model and file format; minimal node canvas (now the future *Nodes* view); offline test harness.
+2. **Core bass rig (sounds good on its own).** Studio Bass Compressor, Dual Amp + Dual IR, Alpha·Omega, Triband Drive, 5-Band EQ, Supa Fuzz — every drive with the `Dynamics` control. Genre-oriented default patch.
+3. **Strata view (main UI).** Sub / Body / Grit / Attack / Space built on the graph (fixed crossovers first), effects per stratum, goal macros, Nodes view as expert view, view switcher. Designed from the author's Figma refinement.
+4. **Pitch, reactions & mix awareness.** Pitch Shifter (SubNova behavior, cleaner, + Voice B), Octave / Sub, Pitch-Following Crossover (strata that follow the note), Transient/Sustain Splitter (Attack stratum), Env/Pitch-to-CV Matrix, **reaction rules** in the Strata view, kick-drum **sidechain input**, Mud-Guard Ducker, Mod Source, CV Tools, drag-to-modulate on knobs.
+5. **Aggressive Soul (metal / industrial).** Wavefolder, Frequency Shifter/Ring Mod, Glitch/Stutter, Wave Crush, SYB-5 Synth, Dynamic Filter, Formant Filter; tempo-synced rhythmic gating.
+6. **Ambient Soul.** Spectral Freeze, Granular Cloud, Resonator, Tape Wow & Flutter, Chorus/Dimension, Phaser/Flanger, Tremolo, El Capistan, Descent, Convolver.
+7. **Studio polish.** Play view, Macro Bar, MIDI Learn for Macros, Scene morph, tail spillover, templates, node search box, groups, minimap, multi-bus/stem outputs, "does it translate" small-speaker check, genre preset library.
+8. **Live** (before next summer's concerts). Live mode, footswitch/expression pedal workflows on the chosen MIDI controller, setlists, tuner mute, Live Lock / Panic Bypass, CPU and latency checks for stage use.
 
 Verify compilation and run the offline test after every small step inside a milestone.
 

@@ -4,6 +4,12 @@ This document describes **exactly** the UI that exists in the code today, plus t
 planned for later milestones, so it can be refined in Figma. Once the Figma design is ready, the code
 will be adapted to it (colours, sizes, components).
 
+> **Vision update (after milestone 1):** the main view of Bipolar will be the **Strata view**
+> (Sub / Body / Grit / Attack / Space), not the node canvas. The canvas described here becomes the
+> **Nodes (expert) view**. See `docs/VISION.md` — when designing in Figma, start from the Strata view
+> and the Play view; keep this document for the colours, the components and the Nodes view.
+> No pictures of pedals, amp heads or cabinets: show the sound, not the gear.
+
 Screenshot of the current state: `docs/ui/canvas-v0.png` (1280 × 760, zoom 1).
 
 ---
