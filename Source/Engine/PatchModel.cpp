@@ -56,9 +56,9 @@ int PatchModel::addNode (const juce::String& typeId, float x, float y)
 
 juce::String PatchModel::removeNode (int id)
 {
-    if (id == inputId || id == outputId) return "L'ingresso e l'uscita non si possono eliminare";
+    if (id == inputId || id == outputId) return "The input and output cannot be deleted";
     auto it = std::find_if (nodes.begin(), nodes.end(), [id] (auto& e) { return e.id == id; });
-    if (it == nodes.end()) return "Nodo inesistente";
+    if (it == nodes.end()) return "Node not found";
 
     // Reconnect around the removed node: every audio source feeding its first input goes to every
     // destination of its first output (usability rule: deleting a node keeps the chain playing).
@@ -91,7 +91,7 @@ juce::String PatchModel::removeNode (int id)
 juce::String PatchModel::connect (const Cable& c)
 {
     auto cs = cables;
-    if (std::find (cs.begin(), cs.end(), c) != cs.end()) return "Questo cavo esiste gia'";
+    if (std::find (cs.begin(), cs.end(), c) != cs.end()) return "This cable already exists";
     cs.push_back (c);
     return tryCables (std::move (cs));
 }
@@ -100,7 +100,7 @@ juce::String PatchModel::disconnect (const Cable& c)
 {
     auto cs = cables;
     auto it = std::find (cs.begin(), cs.end(), c);
-    if (it == cs.end()) return "Cavo inesistente";
+    if (it == cs.end()) return "Cable not found";
     cs.erase (it);
     return tryCables (std::move (cs));
 }
@@ -233,8 +233,8 @@ void PatchModel::clear()
 
 juce::String PatchModel::fromValueTree (const juce::ValueTree& v)
 {
-    if (! v.hasType ("Patch")) return "Il file non e' una patch di Bipolar";
-    if ((int) v.getProperty ("version", 0) > 1) return "Patch creata con una versione piu' recente di Bipolar";
+    if (! v.hasType ("Patch")) return "This file is not a Bipolar patch";
+    if ((int) v.getProperty ("version", 0) > 1) return "Patch created with a newer version of Bipolar";
 
     // Build the new patch aside, so a broken file leaves the current patch untouched.
     std::vector<NodeEntry> newNodes;
@@ -244,17 +244,17 @@ juce::String PatchModel::fromValueTree (const juce::ValueTree& v)
     {
         const juce::String type = n["type"].toString();
         auto node = createNode (type);
-        if (node == nullptr) return "Tipo di nodo sconosciuto: " + type;
+        if (node == nullptr) return "Unknown node type: " + type;
         const int id = n["id"];
-        if (type == "graph_in") { if (id != inputId) return "Id dell'ingresso non valido"; hasIn = true; }
-        if (type == "graph_out") { if (id != outputId) return "Id dell'uscita non valido"; hasOut = true; }
+        if (type == "graph_in") { if (id != inputId) return "Invalid input node id"; hasIn = true; }
+        if (type == "graph_out") { if (id != outputId) return "Invalid output node id"; hasOut = true; }
         node->bypassed.store ((bool) n["bypass"]);
         for (auto p : n)
             if (auto* np = node->findParam (p["id"].toString())) np->set ((float) p["value"]);
         newNodes.push_back ({ id, node, (float) n["x"], (float) n["y"] });
         maxId = juce::jmax (maxId, id);
     }
-    if (! hasIn || ! hasOut) return "Nella patch mancano l'ingresso o l'uscita";
+    if (! hasIn || ! hasOut) return "The patch has no input or output node";
 
     std::vector<Cable> newCables;
     for (auto c : v.getChildWithName ("Cables"))
@@ -265,7 +265,7 @@ juce::String PatchModel::fromValueTree (const juce::ValueTree& v)
     if (auto err = AudioGraph::validate (describe (newCables)); err.isNotEmpty())
     {
         nodes = std::move (oldNodes);
-        return "Patch non valida: " + err;
+        return "Invalid patch: " + err;
     }
 
     cables = std::move (newCables);

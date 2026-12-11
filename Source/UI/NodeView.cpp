@@ -218,8 +218,8 @@ void NodeView::showMenu()
 {
     if (node->getTypeId().startsWith ("graph_")) return;
     juce::PopupMenu m;
-    m.addItem (1, node->bypassed.load() ? "Attiva" : "Bypass");
-    m.addItem (2, "Elimina");
+    m.addItem (1, node->bypassed.load() ? "Enable" : "Bypass");
+    m.addItem (2, "Delete");
     m.showMenuAsync (juce::PopupMenu::Options(), [safe = juce::Component::SafePointer<NodeView> (this), nodeId = id, &cv = canvas] (int r)
     {
         if (r == 1 && safe != nullptr) cv.patch.setBypass (nodeId, ! safe->getNode().bypassed.load());

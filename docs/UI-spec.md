@@ -1,208 +1,206 @@
-# Bipolar — Specifica UI (versione 0, milestone 1)
+# Bipolar — UI Specification (version 0, milestone 1)
 
-Questo documento descrive **esattamente** la UI che c'è oggi nel codice, più le parti già previste
-per le milestone successive, così puoi rifinirla in Figma. Quando il design Figma è pronto, il codice
-verrà adattato al design (colori, misure, componenti).
+This document describes **exactly** the UI that exists in the code today, plus the parts already
+planned for later milestones, so it can be refined in Figma. Once the Figma design is ready, the code
+will be adapted to it (colours, sizes, components).
 
-Screenshot dello stato attuale: `docs/ui/canvas-v0.png` (1280 × 760, zoom 1).
+Screenshot of the current state: `docs/ui/canvas-v0.png` (1280 × 760, zoom 1).
 
 ---
 
-## 1. Finestra
+## 1. Window
 
-| Voce | Valore |
+| Item | Value |
 |---|---|
-| Dimensione iniziale | **1200 × 760** px (lo screenshot è 1280 × 760) |
-| Ridimensionabile | sì, da **900 × 560** a 3000 × 2000 |
-| Struttura | **Barra globale** in alto (altezza **92 px**) + **Tela** sotto (tutto il resto) |
-| Riferimento | ComfyUI (nodi come schede, knob dentro i nodi, cavi curvi colorati per tipo) |
+| Initial size | **1200 × 760** px (the screenshot is 1280 × 760) |
+| Resizable | yes, from **900 × 560** to 3000 × 2000 |
+| Structure | **Global bar** at the top (height **92 px**) + **Canvas** below (everything else) |
+| Reference | ComfyUI (nodes as cards, knobs inside the nodes, curved cables coloured by type) |
 
-Tutte le misure sono in pixel "logici" (a zoom 1, densità 1x). Su schermi Retina si raddoppia tutto
-automaticamente: in Figma lavora a 1x.
+All sizes are logical pixels (zoom 1, 1x density). On Retina screens everything doubles
+automatically: work at 1x in Figma.
 
 ---
 
-## 2. Colori (da trasformare in *Variables* di Figma)
+## 2. Colours (to become Figma *Variables*)
 
-| Nome | Hex | Uso |
+| Name | Hex | Use |
 |---|---|---|
-| `background` | `#121419` | sfondo della tela e della finestra |
-| `grid` | `#1D2027` | puntini della griglia (ogni 24 px, 1.5 px) |
-| `panel` | `#1A1D23` | barra globale, menu, tooltip |
-| `nodeBody` | `#22252D` | corpo del nodo, sfondo del tuner |
-| `nodeTitle` | `#2C3039` | barra titolo del nodo, pulsanti, combo |
-| `border` | `#3A3F4B` | bordi, traccia dei knob, separatori |
-| `text` | `#D9DDE6` | testo principale |
-| `textDim` | `#858C9C` | etichette, nomi porte, testo secondario |
-| `accent` | `#9B7DFF` | selezione, valore dei knob, nodi Input/Output (al 35%) |
-| `audio` | `#4FC3F7` | cavi e porte **audio** |
-| `cv` | `#FFB74D` | cavi e porte **CV** (controllo) |
-| `on` | `#66E08A` | nodo attivo (icona power), meter |
-| `error` | `#FF6B6B` | messaggi di errore, meter in clip |
+| `background` | `#121419` | canvas and window background |
+| `grid` | `#1D2027` | grid dots (every 24 px, 1.5 px) |
+| `panel` | `#1A1D23` | global bar, menus, tooltips |
+| `nodeBody` | `#22252D` | node body, tuner background |
+| `nodeTitle` | `#2C3039` | node title bar, buttons, combo boxes |
+| `border` | `#3A3F4B` | borders, knob track, separators |
+| `text` | `#D9DDE6` | main text |
+| `textDim` | `#858C9C` | labels, port names, secondary text |
+| `accent` | `#9B7DFF` | selection, knob value arc, Input/Output nodes (at 35%) |
+| `audio` | `#4FC3F7` | **audio** cables and ports |
+| `cv` | `#FFB74D` | **CV** (control) cables and ports |
+| `on` | `#66E08A` | node active (power icon), meters |
+| `error` | `#FF6B6B` | error messages, clipping meter |
 
-Futuro: un terzo tipo di cavo **pitch/nota** (milestone 3) avrà un suo colore — proponilo tu.
+Coming later: a third cable type, **pitch/note** (milestone 3), needs its own colour — please propose one.
 
 ---
 
-## 3. Tipografia
+## 3. Typography
 
-Oggi: font di sistema di JUCE (sans-serif). Proponi tu il font (deve essere incluso nel plugin, quindi
-con licenza libera, es. Inter, IBM Plex Sans, JetBrains Mono per i numeri).
+Today: JUCE's default system sans-serif. Please choose the typeface (it is embedded in the plugin, so
+it needs a free licence, e.g. Inter, IBM Plex Sans, JetBrains Mono for numbers).
 
-| Elemento | Dimensione | Peso |
+| Element | Size | Weight |
 |---|---|---|
-| Logo "BIPOLAR" | 20 | bold |
-| Titolo nodo | 13 | bold |
-| Titoli sezione barra (INPUT, TUNER…) | 10 | bold, maiuscolo, `textDim` |
-| Etichette knob, nomi porte | 11 | regular, `textDim` |
-| Testo combo | 11 | regular |
-| Nome patch | 14 | bold |
-| Nota del tuner | 22 | bold |
-| Barra di stato | 12 | regular |
+| "BIPOLAR" logo | 20 | bold |
+| Node title | 13 | bold |
+| Bar section titles (INPUT, TUNER…) | 10 | bold, uppercase, `textDim` |
+| Knob labels, port names | 11 | regular, `textDim` |
+| Combo text | 11 | regular |
+| Patch name | 14 | bold |
+| Tuner note | 22 | bold |
+| Status bar | 12 | regular |
 
 ---
 
-## 4. Barra globale (altezza 92 px)
+## 4. Global bar (height 92 px)
 
-Da sinistra a destra, margini 8 px orizzontali / 6 px verticali:
+Left to right, margins 8 px horizontal / 6 px vertical:
 
-1. **Logo** "BIPOLAR" — area 130 px.
-2. **INPUT** — 4 knob da 54 px di larghezza: `Gain` (−24…+24 dB), `Gate` (soglia −96…−20 dB,
+1. **Logo** "BIPOLAR" — 130 px area.
+2. **INPUT** — 4 knobs, 54 px wide each: `Gain` (−24…+24 dB), `Gate` (threshold −96…−20 dB,
    −96 = "Off"), `Hold` (0…500 ms), `Release` (5…1000 ms).
-3. **TUNER** — riquadro 150 px: nota grande (verde `on` se entro ±3 cent, arancio `cv` se fuori),
-   a destra cent e Hz; sotto una barra orizzontale ±50 cent con tacca centrale e indicatore. Senza
-   nota: "--".
-4. **OUTPUT** — 2 knob: `Slam` (0…1, compressore pesante), `Level` (−60…+12 dB).
-5. **SCENE** — 8 pulsanti quadrati (34 × 30) numerati 1–8. Quello attivo è pieno `accent`.
-   Le scene memorizzate hanno il numero chiaro (`text`), quelle vuote scuro.
-   Sotto: pulsante largo **"Salva scena"** (memorizza knob e bypass di tutti i nodi nella scena attiva).
-6. **PATCH** — area 230 px a destra: nome della patch (centrato) e 3 pulsanti `Nuova` · `Apri` · `Salva`.
+3. **TUNER** — 150 px box: large note name (green `on` within ±3 cents, orange `cv` otherwise),
+   cents and Hz on the right; below, a horizontal ±50 cent bar with a centre mark and an indicator.
+   No note: "--".
+4. **OUTPUT** — 2 knobs: `Slam` (0…1, heavy compressor), `Level` (−60…+12 dB).
+5. **SCENE** — 8 square buttons (34 × 30) numbered 1–8. The active one is filled with `accent`.
+   Stored scenes have a bright number (`text`), empty ones a dark number.
+   Below: a wide **"Store scene"** button (stores the knobs and bypass of every node in the active scene).
+6. **PATCH** — 230 px area on the right: patch name (centred) and 3 buttons `New` · `Open` · `Save`.
 
-Ogni sezione ha il titolo in alto (altezza 14 px). I knob hanno l'etichetta sotto (14 px).
+Each section has its title at the top (14 px high). Knobs have their label below (14 px).
 
 ---
 
-## 5. Tela
+## 5. Canvas
 
-- Sfondo `background` con griglia a puntini ogni 24 px.
-- **Pan**: trascina lo sfondo. **Zoom**: rotella, da 40% a 160%, centrato sul mouse.
-- **Doppio clic** o **tasto destro** sullo sfondo: menu "Aggiungi nodo", con sezioni per categoria
-  (oggi: *Utility*, *Bridge & Foundation*). In futuro (milestone 6) diventa una **casella di ricerca**
-  come in ComfyUI: progettala già.
-- **Barra di stato** in basso a sinistra (altezza 24 px, sopra la tela): mostra un suggerimento fisso
-  (`textDim`) oppure, per 5 secondi, un messaggio (`text`) o un errore (`error`). Esempio di errore:
-  *"Questo collegamento crea un anello: il suono può tornare indietro solo passando da un nodo Feedback"*.
+- `background` with a dot grid every 24 px.
+- **Pan**: drag the background. **Zoom**: mouse wheel, 40% to 160%, centred on the mouse.
+- **Double-click** or **right-click** on the background: "add node" menu with sections per category
+  (today: *Utility*, *Bridge & Foundation*). Later (milestone 6) this becomes a ComfyUI-style
+  **search box**: please design it already.
+- **Status bar** at the bottom left (24 px high, over the canvas): shows a fixed hint (`textDim`)
+  or, for 5 seconds, a message (`text`) or an error (`error`). Example error:
+  *"This connection creates a loop: sound can only flow back through a Feedback node"*.
 
-### 5.1 Nodo (scheda)
+### 5.1 Node (card)
 
 ```
    ┌──────────────────────────────┐
-   │ Titolo                   ⏻  │  ← barra titolo 26 px, angoli 6 px
-   │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬  │  ← meter livello 2 px (in fondo al titolo)
-  ●│ In                     Out  │●  ← righe porte, 18 px l'una
+   │ Title                    ⏻  │  ← title bar 26 px, 6 px corners
+   │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬  │  ← 2 px level meter (bottom of the title bar)
+  ●│ In                     Out  │●  ← port rows, 18 px each
   ●│ Gain CV                      │
-   │  ( )     ( )     ( )        │  ← griglia knob: celle 56 × 64
+   │  ( )     ( )     ( )        │  ← control grid: 56 × 64 cells
    │ Gain     Pan    CV Depth    │
    └──────────────────────────────┘
 ```
 
-| Voce | Valore |
+| Item | Value |
 |---|---|
-| Larghezza | max(150, colonne × 56 + 16) + 14 di margine per le porte (Input/Output: min 110) |
-| Colonne knob | 3 (4 se il nodo ha più di 9 controlli, es. Mixer) |
-| Cella controllo | 56 × 64: knob 48 × 46 in alto, etichetta 16 px sotto |
-| Angoli | 6 px |
-| Bordo | 1 px `border`; **selezionato**: 2 px `accent` |
-| Titolo | 13 bold, padding sinistro 9 px |
-| Icona power (bypass) | 18 × 18 a destra del titolo: verde `on` = attivo, grigio `textDim` = bypass |
-| Meter | linea 2 px sotto il titolo: traccia `border`, riempimento `on` (−60…0 dB), `error` sopra −1 dB |
-| Nodo in bypass | tutto sotto il titolo coperto da `background` al 55% |
-| Nodi Input / Output | barra titolo `accent` al 35%, senza power |
+| Width | max(150, columns × 56 + 16) + 14 margin for the ports (Input/Output: min 110) |
+| Control columns | 3 (4 when the node has more than 9 controls, e.g. Mixer) |
+| Control cell | 56 × 64: knob 48 × 46 at the top, 16 px label below |
+| Corners | 6 px |
+| Border | 1 px `border`; **selected**: 2 px `accent` |
+| Title | 13 bold, 9 px left padding |
+| Power icon (bypass) | 18 × 18 at the right of the title: green `on` = active, grey `textDim` = bypassed |
+| Meter | 2 px line under the title: track `border`, fill `on` (−60…0 dB), `error` above −1 dB |
+| Bypassed node | everything below the title covered with `background` at 55% |
+| Input / Output nodes | title bar `accent` at 35%, no power icon |
 
-**Porte**: cerchio 12 px centrato sul bordo della scheda (metà fuori), contorno 1.6 px nel colore del tipo
-(`audio` o `cv`); **pieno** se collegato, vuoto se libero. Ingressi a sinistra, uscite a destra, prima le
-porte audio poi quelle CV. Nome della porta accanto (11, `textDim`).
+**Ports**: 12 px circle centred on the card edge (half outside), 1.6 px outline in the type colour
+(`audio` or `cv`); **filled** when connected, hollow when free. Inputs on the left, outputs on the
+right, audio ports first, then CV ports. Port name next to it (11, `textDim`).
 
-**Controlli dentro il nodo** (3 tipi):
-- **Knob** rotativo: traccia 3 px `border` (arco ~300°), valore 3 px `accent`, centro pieno
-  (`nodeTitle` schiarito), lancetta 2 px `text`. I parametri bipolari (es. Pan) partono dal centro.
-  Durante il trascinamento compare una nuvoletta con il valore (es. "−4.0 dB", "1.20 kHz").
-  Doppio clic = valore di default.
-- **Interruttore** (es. Phase, Mute): pulsante 48 × 22, testo = prima parola del nome; acceso = `accent`.
-- **Menu** (es. Mode del Splitter: Copie / 2 bande / 3 bande): combo 56 × 22, testo 11, triangolino a destra.
+**Controls inside the node** (3 kinds):
+- **Rotary knob**: 3 px `border` track (~300° arc), 3 px `accent` value arc, filled centre
+  (`nodeTitle` lightened), 2 px `text` pointer. Bipolar parameters (e.g. Pan) start from the centre.
+  While dragging, a bubble shows the value (e.g. "−4.0 dB", "1.20 kHz"). Double-click = default value.
+- **Toggle** (e.g. Phase, Mute): 48 × 22 button, text = first word of the name; on = `accent`.
+- **Menu** (e.g. Splitter Mode: Copies / 2 bands / 3 bands): 56 × 22 combo, text 11, small triangle on the right.
 
-### 5.2 Cavi
+### 5.2 Cables
 
-- Curva di Bézier orizzontale: punti di controllo a ±max(40, metà distanza orizzontale).
-- Due tratti sovrapposti: **alone** largo 5–9 px (alpha 0.18–0.43) + **linea** 2.2 px (alpha 0.55–1).
-  Spessore e luminosità dell'alone seguono il livello del segnale del nodo sorgente: **il cavo "pulsa"
-  con il suono**.
-- Colore per tipo: audio `#4FC3F7`, CV `#FFB74D`.
-- **Cavo in costruzione** (mentre trascini): tratteggiato 6/4, 2 px.
+- Horizontal Bézier curve: control points at ±max(40, half the horizontal distance).
+- Two overlapping strokes: **glow** 5–9 px wide (alpha 0.18–0.43) + **line** 2.2 px (alpha 0.55–1).
+  Glow thickness and brightness follow the signal level of the source node: **the cable pulses with the sound**.
+- Colour by type: audio `#4FC3F7`, CV `#FFB74D`.
+- **Cable being drawn** (while dragging): dashed 6/4, 2 px.
 
-### 5.3 Interazioni (oggi)
+### 5.3 Interactions (today)
 
-| Azione | Risultato |
+| Action | Result |
 |---|---|
-| Trascina il titolo / il corpo del nodo | sposta il nodo |
-| Trascina da una porta a un'altra | crea il cavo (in qualunque direzione) |
-| Trascina da un ingresso già collegato | stacca il cavo e lo porti altrove (rilasciando nel vuoto lo elimini) |
-| Tasto destro su un cavo | menu "Scollega cavo" |
-| Tasto destro su un nodo | menu "Bypass/Attiva", "Elimina" |
-| Clic sull'icona power | bypass on/off |
-| Canc / Backspace | elimina il nodo selezionato (la catena si richiude da sola) |
-| Collegamento non valido | non si crea, messaggio rosso nella barra di stato |
+| Drag a node's title / body | moves the node |
+| Drag from a port to another port | creates the cable (either direction) |
+| Drag from a connected input | unplugs the cable and carries it elsewhere (drop on empty space removes it) |
+| Right-click a cable | "Disconnect cable" menu |
+| Right-click a node | "Bypass/Enable", "Delete" menu |
+| Click the power icon | bypass on/off |
+| Delete / Backspace | deletes the selected node (the chain reconnects around it) |
+| Invalid connection | not created, red message in the status bar |
 
 ---
 
-## 6. Nodi disponibili oggi e loro controlli
+## 6. Nodes available today and their controls
 
-| Nodo | Porte | Controlli |
+| Node | Ports | Controls |
 |---|---|---|
-| **Input** / **Output** | Out / In | nessuno |
+| **Input** / **Output** | Out / In | none |
 | **Splitter / Crossover** | In → Low/A, Mid/B, High/C | Mode (menu), Low X (40–1000 Hz), High X (300–8000 Hz) |
-| **Mixer** | In 1–4 → Out | per ogni ingresso: Level, Pan, Phase, Mute; Master |
+| **Mixer** | In 1–4 → Out | per input: Level, Pan, Phase, Mute; Master |
 | **Gain / VCA** | In, Gain CV → Out | Gain, Pan, CV Depth |
 | **Feedback** | In → Out | Amount (0–0.95), Extra Delay (0–500 ms), Tone |
 | **Clean DI** | In → Out | Level, Phase, Align (0–5 ms), Low Cut, High Cut |
 
-Nelle prossime milestone arrivano ~30 nodi (alcuni con molti controlli, come Dual Amp). Pensa a:
-nodi **compressi/espandibili**, **pagine o sezioni** dentro i nodi grandi, e uno spazio per un
-piccolo **display** (es. curva EQ, riduzione di gain del compressore, forma d'onda LFO).
+In the next milestones about 30 nodes arrive (some with many controls, e.g. Dual Amp). Please plan for:
+**collapsible/expandable** nodes, **pages or sections** inside large nodes, and room for a small
+**display** (e.g. EQ curve, compressor gain reduction, LFO waveform).
 
 ---
 
-## 7. Già previsto per le milestone successive (da progettare)
+## 7. Already planned for later milestones (to be designed)
 
-Così il design Figma può già tenerne conto:
+So the Figma design can account for them now:
 
-1. **Tre livelli d'uso** (milestone 6): **Play** (solo patch, scene e Macro Bar, niente cavi — è la
-   vista live), **Edit** (grafo visibile, knob e bypass), **Build** (aggiungere nodi, cavi, modulazioni).
-   Serve un selettore di vista.
-2. **Macro Bar** fissa: 16 macro (knob grandi con nome assegnabile), collegabili a qualsiasi knob.
-3. **Modulazione "trascina sul knob"** (milestone 3): trascini da un'uscita CV (es. LFO) direttamente
-   su un knob; il knob mostra un **anello** con la profondità della modulazione.
-4. **Casella di ricerca** per aggiungere nodi (doppio clic).
-5. **Gruppi colorati**, **nodi collassabili**, **punti di reroute** per i cavi lunghi, **minimappa**,
-   **schermo intero**, **solo** per nodo.
-6. **Morph tra scene** (tempo 0…qualche centinaio di ms).
-7. **Live** (milestone 7): pulsanti grandi leggibili sul palco, tuner a tutto schermo con mute,
-   setlist, "Panic bypass".
-8. Pitch tracking: la UI deve dire che i nodi che seguono la nota rispondono dopo ~24–32 ms sulle
-   corde basse (mai "istantaneo").
+1. **Three levels of use** (milestone 6): **Play** (patch, scenes and Macro Bar only, no cables — the
+   live view), **Edit** (graph visible, knobs and bypass), **Build** (add nodes, cables, modulation).
+   Needs a view switcher.
+2. Pinned **Macro Bar**: 16 macros (large knobs with assignable names), linkable to any knob.
+3. **Drag-to-modulate** (milestone 3): drag from a CV output (e.g. LFO) straight onto a knob; the knob
+   shows a **ring** with the modulation depth.
+4. **Search box** to add nodes (double-click).
+5. **Coloured groups**, **collapsible nodes**, **reroute points** for long cables, **minimap**,
+   **full screen**, per-node **solo**.
+6. **Scene morph** (time 0 … a few hundred ms).
+7. **Live** (milestone 7): big buttons readable on stage, full-screen tuner with mute, setlists,
+   "Panic bypass".
+8. Pitch tracking: the UI must state that pitch-following nodes respond after ~24–32 ms on the low
+   strings (never "instant").
 
 ---
 
-## 8. Come consegnare il design da Figma
+## 8. How to hand over the Figma design
 
-Per poterlo usare direttamente:
+So it can be used directly:
 
-- **Variables** per i colori (con gli stessi nomi della tabella §2, o nuovi nomi se li cambi) e per le
-  misure principali (altezza barra, celle knob, raggi).
-- **Componenti** con varianti: `Node` (normale / selezionato / bypass / collassato), `Port`
-  (audio / cv / pitch × libero / collegato), `Knob` (normale / modulato / trascinato),
-  `Toggle`, `Combo`, `SceneButton` (vuota / memorizzata / attiva), `Cable` (audio / cv, a riposo / con segnale).
-- Un frame per vista: **Play**, **Edit**, **Build** a 1200 × 760 (e una versione piccola 900 × 560).
-- Auto-layout dove possibile: mi dice come si comporta la UI quando la finestra cambia dimensione.
-- Mandami il link al file Figma: lo leggo direttamente da qui (connettore Figma) per prendere colori,
-  misure e componenti.
+- **Variables** for colours (same names as the table in §2, or new names if you change them) and for
+  the main sizes (bar height, knob cells, corner radii).
+- **Components** with variants: `Node` (normal / selected / bypassed / collapsed), `Port`
+  (audio / cv / pitch × free / connected), `Knob` (normal / modulated / dragging), `Toggle`, `Combo`,
+  `SceneButton` (empty / stored / active), `Cable` (audio / cv, idle / with signal).
+- One frame per view: **Play**, **Edit**, **Build** at 1200 × 760 (plus a small 900 × 560 version).
+- Auto-layout where possible: it shows how the UI behaves when the window is resized.
+- Share the Figma file link: it can be read directly through the Figma connector to take colours,
+  sizes and components.

@@ -6,7 +6,7 @@ namespace bp
 {
 
 static constexpr int worldW = 6000, worldH = 4000;
-static const char* hint = "Doppio clic: aggiungi un nodo  -  Trascina da un'uscita a un ingresso: cavo  -  Tasto destro: menu  -  Rotella: zoom";
+static const char* hint = "Double-click: add a node  -  Drag from an output to an input: cable  -  Right-click: menu  -  Wheel: zoom";
 
 GraphCanvas::GraphCanvas (PatchModel& p) : patch (p)
 {
@@ -152,9 +152,9 @@ void GraphCanvas::endCable (juce::Point<float> p)
 
 juce::String GraphCanvas::connectPorts (const PortRef& a, const PortRef& b)
 {
-    if (a.output == b.output) return a.output ? "Collega un'uscita a un ingresso (non due uscite)" : "Collega un'uscita a un ingresso (non due ingressi)";
-    if (a.cv != b.cv) return a.cv ? "Un cavo CV (arancione) puo' entrare solo in un ingresso CV"
-                                  : "Un cavo audio (azzurro) puo' entrare solo in un ingresso audio";
+    if (a.output == b.output) return a.output ? "Connect an output to an input (not two outputs)" : "Connect an output to an input (not two inputs)";
+    if (a.cv != b.cv) return a.cv ? "A CV cable (orange) can only go into a CV input"
+                                  : "An audio cable (blue) can only go into an audio input";
     const auto& src = a.output ? a : b;
     const auto& dst = a.output ? b : a;
     return patch.connect ({ src.nodeId, src.port, dst.nodeId, dst.port, src.cv });
@@ -262,7 +262,7 @@ void GraphCanvas::World::mouseDown (const juce::MouseEvent& e)
         if (ci >= 0)
         {
             juce::PopupMenu m;
-            m.addItem (1, "Scollega cavo");
+            m.addItem (1, "Disconnect cable");
             const Cable c = canvas.patch.getCables()[(size_t) ci];
             m.showMenuAsync (juce::PopupMenu::Options(), [this, c] (int r) { if (r == 1) canvas.patch.disconnect (c); });
         }

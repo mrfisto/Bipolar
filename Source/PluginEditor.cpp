@@ -16,18 +16,18 @@ GlobalBar::GlobalBar (BipolarProcessor& p, GraphCanvas& c) : proc (p), canvas (c
     for (int i = 0; i < PatchModel::numScenes; ++i)
     {
         scenes[i].setButtonText (juce::String (i + 1));
-        scenes[i].setTooltip ("Scena " + juce::String (i + 1));
+        scenes[i].setTooltip ("Scene " + juce::String (i + 1));
         scenes[i].onClick = [this, i] { selectScene (i); };
         addAndMakeVisible (scenes[i]);
     }
-    storeScene.setTooltip ("Memorizza knob e bypass di tutti i nodi nella scena selezionata");
+    storeScene.setTooltip ("Stores the knobs and bypass of every node in the selected scene");
     storeScene.onClick = [this]
     {
         const int s = (int) proc.apvts.getRawParameterValue ("scene")->load();
         proc.patch.storeScene (s);
-        canvas.showMessage ("Scena " + juce::String (s + 1) + " memorizzata", false);
+        canvas.showMessage ("Scene " + juce::String (s + 1) + " stored", false);
     };
-    newPatch.onClick = [this] { proc.patch.loadDefault(); canvas.showMessage ("Nuova patch", false); };
+    newPatch.onClick = [this] { proc.patch.loadDefault(); canvas.showMessage ("New patch", false); };
     openBtn.onClick = [this] { openPatch(); };
     saveBtn.onClick = [this] { savePatch(); };
     for (auto* b : { &storeScene, &newPatch, &openBtn, &saveBtn }) addAndMakeVisible (*b);
@@ -58,37 +58,37 @@ void GlobalBar::selectScene (int i)
     p->setValueNotifyingHost (p->convertTo0to1 ((float) i));
     p->endChangeGesture();
     if (! proc.patch.isSceneStored (i))
-        canvas.showMessage ("Scena " + juce::String (i + 1) + " vuota: imposta i knob e premi \"Salva scena\"", false);
+        canvas.showMessage ("Scene " + juce::String (i + 1) + " is empty: set the knobs and press \"Store scene\"", false);
 }
 
 void GlobalBar::savePatch()
 {
     auto dir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Bipolar").getChildFile ("Patches");
     dir.createDirectory();
-    chooser = std::make_unique<juce::FileChooser> ("Salva patch", dir.getChildFile (proc.patch.name + ".bpatch"), "*.bpatch");
+    chooser = std::make_unique<juce::FileChooser> ("Save patch", dir.getChildFile (proc.patch.name + ".bpatch"), "*.bpatch");
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting, [this] (const juce::FileChooser& fc)
     {
         auto f = fc.getResult();
         if (f == juce::File()) return;
         f = f.withFileExtension ("bpatch");
         proc.patch.name = f.getFileNameWithoutExtension();
-        if (f.replaceWithText (proc.patch.toValueTree().toXmlString())) canvas.showMessage ("Patch salvata: " + f.getFileName(), false);
-        else canvas.showMessage ("Impossibile salvare il file", true);
+        if (f.replaceWithText (proc.patch.toValueTree().toXmlString())) canvas.showMessage ("Patch saved: " + f.getFileName(), false);
+        else canvas.showMessage ("Could not save the file", true);
     });
 }
 
 void GlobalBar::openPatch()
 {
     auto dir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Bipolar").getChildFile ("Patches");
-    chooser = std::make_unique<juce::FileChooser> ("Apri patch", dir, "*.bpatch");
+    chooser = std::make_unique<juce::FileChooser> ("Open patch", dir, "*.bpatch");
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
     {
         auto f = fc.getResult();
         if (! f.existsAsFile()) return;
         auto xml = juce::XmlDocument::parse (f);
-        auto err = xml == nullptr ? juce::String ("Il file non e' leggibile") : proc.patch.fromValueTree (juce::ValueTree::fromXml (*xml));
+        auto err = xml == nullptr ? juce::String ("The file cannot be read") : proc.patch.fromValueTree (juce::ValueTree::fromXml (*xml));
         if (err.isNotEmpty()) canvas.showMessage (err, true);
-        else canvas.showMessage ("Patch caricata: " + f.getFileName(), false);
+        else canvas.showMessage ("Patch loaded: " + f.getFileName(), false);
     });
 }
 

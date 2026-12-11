@@ -29,7 +29,7 @@ private:
     bp::GraphCanvas& canvas;
     Knob inGain, gateThr, gateHold, gateRel, slam, outLevel;
     juce::TextButton scenes[bp::PatchModel::numScenes];
-    juce::TextButton storeScene { "Salva scena" }, newPatch { "Nuova" }, openBtn { "Apri" }, saveBtn { "Salva" };
+    juce::TextButton storeScene { "Store scene" }, newPatch { "New" }, openBtn { "Open" }, saveBtn { "Save" };
     juce::Label patchName;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::String tunerNote, tunerHz;

@@ -22,7 +22,7 @@ public:
     // Audio settings: called from prepareToPlay. Re-publishes the graph.
     void setAudioSettings (double sampleRate, int maxBlock);
 
-    // Editing. Each returns an empty string on success or a message for the user (in Italian).
+    // Editing. Each returns an empty string on success or a message for the user.
     int addNode (const juce::String& typeId, float x, float y);          // returns the new id, -1 on failure
     juce::String removeNode (int id);
     juce::String connect (const Cable& c);

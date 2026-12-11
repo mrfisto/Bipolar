@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<Patch version="1" name="Esempio 3 bande" currentScene="2">
+<Patch version="1" name="Example 3-band" currentScene="2">
   <Nodes>
     <Node id="1" type="graph_in" x="30.0" y="240.0" bypass="0"/>
     <Node id="2" type="graph_out" x="1040.0" y="260.0" bypass="0"/>

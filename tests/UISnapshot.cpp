@@ -36,7 +36,7 @@ int main (int argc, char** argv)
     m.connect ({ di, 0, mx, 0 });
     m.connect ({ vca, 0, mx, 1 });
     m.connect ({ fb, 0, mx, 2 });
-    m.name = "Esempio 3 bande";
+    m.name = "Example 3-band";
     m.storeScene (0); m.storeScene (2);
 
     std::unique_ptr<BipolarEditor> ed (dynamic_cast<BipolarEditor*> (proc.createEditor()));
@@ -50,11 +50,11 @@ int main (int argc, char** argv)
     canvas.dragCable (target);
     canvas.endCable (target);
     check (std::find (m.getCables().begin(), m.getCables().end(), Cable { mx, 0, PatchModel::outputId, 0, false }) != m.getCables().end(),
-           "Cavo disegnato trascinando da porta a porta");
+           "Cable drawn by dragging from port to port");
     auto err = canvas.connectPorts ({ mx, 0, false, true }, { vca, 0, true, false });
-    check (err.isNotEmpty(), "Cavo audio su ingresso CV rifiutato:", err);
+    check (err.isNotEmpty(), "Audio cable on CV input refused:", err);
     err = canvas.connectPorts ({ mx, 0, false, true }, { sp, 0, false, false });
-    check (err.isNotEmpty(), "Anello rifiutato:", err);
+    check (err.isNotEmpty(), "Loop refused:", err);
     canvas.showMessage (err, true);
 
     // Picking up a connected input moves its cable
@@ -62,7 +62,7 @@ int main (int argc, char** argv)
     canvas.beginCable ({ vca, 0, false, false });
     canvas.endCable (vin);
     check (std::find (m.getCables().begin(), m.getCables().end(), Cable { sp, 1, vca, 0, false }) != m.getCables().end(),
-           "Ingresso afferrato e rilasciato nello stesso punto: cavo ricollegato");
+           "Input grabbed and dropped on the same port: cable reconnected");
 
     // Some sound so meters and cables light up
     juce::AudioBuffer<float> buf (2, 256); juce::MidiBuffer midi;
@@ -85,7 +85,7 @@ int main (int argc, char** argv)
     out.deleteFile();
     juce::FileOutputStream os (out);
     juce::PNGImageFormat().writeImageToStream (img, os);
-    std::printf ("Immagine: %s\n", out.getFullPathName().toRawUTF8());
+    std::printf ("Image: %s\n", out.getFullPathName().toRawUTF8());
 
     // Save the example patch for the repository
     if (argc > 2) juce::File (argv[2]).replaceWithText (m.toValueTree().toXmlString());

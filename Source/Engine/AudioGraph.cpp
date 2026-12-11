@@ -56,24 +56,24 @@ juce::String AudioGraph::validate (const GraphDesc& g)
     for (int i = 0; i < (int) g.nodes.size(); ++i)
     {
         const auto& e = g.nodes[(size_t) i];
-        if (e.node == nullptr) return "Nodo vuoto";
-        if (idx.count (e.id)) return "Id di nodo duplicato";
+        if (e.node == nullptr) return "Empty node";
+        if (idx.count (e.id)) return "Duplicate node id";
         idx[e.id] = { i, e.node.get() };
     }
-    if (! idx.count (g.inputNodeId) || ! idx.count (g.outputNodeId)) return "Mancano l'ingresso o l'uscita del grafo";
+    if (! idx.count (g.inputNodeId) || ! idx.count (g.outputNodeId)) return "The graph has no input or output";
 
     for (size_t i = 0; i < g.cables.size(); ++i)
     {
         const auto& c = g.cables[i];
-        if (! idx.count (c.srcNode) || ! idx.count (c.dstNode)) return "Cavo collegato a un nodo inesistente";
-        if (c.srcNode == c.dstNode) return "Un nodo non puo' essere collegato a se stesso (usa il nodo Feedback)";
+        if (! idx.count (c.srcNode) || ! idx.count (c.dstNode)) return "Cable connected to a missing node";
+        if (c.srcNode == c.dstNode) return "A node cannot be connected to itself (use the Feedback node)";
         if (! portOk (idx[c.srcNode].node, c.srcPort, c.cv, true) || ! portOk (idx[c.dstNode].node, c.dstPort, c.cv, false))
-            return c.cv ? "Porta CV inesistente (i cavi CV vanno da un'uscita CV a un ingresso CV)"
-                        : "Porta audio inesistente (i cavi audio vanno da un'uscita audio a un ingresso audio)";
-        for (size_t j = 0; j < i; ++j) if (g.cables[j] == c) return "Cavo duplicato";
+            return c.cv ? "Invalid CV port (CV cables go from a CV output to a CV input)"
+                        : "Invalid audio port (audio cables go from an audio output to an audio input)";
+        for (size_t j = 0; j < i; ++j) if (g.cables[j] == c) return "Duplicate cable";
     }
     if (topoOrder (g, idx).empty())
-        return "Questo collegamento crea un anello: il suono puo' tornare indietro solo passando da un nodo Feedback";
+        return "This connection creates a loop: sound can only flow back through a Feedback node";
     return {};
 }
 

@@ -16,7 +16,8 @@ Instead of a fixed linear signal chain, Bipolar is a **node graph**: effect node
 
 ## Working With the Author
 
-- **Always reply in Italian**, in plain language. Explain technical choices with musical/practical consequences ("what you will hear", "what you will see"), not just code terms.
+- **Project language: English.** Everything in the project is written in English: UI text, error/status messages, node and parameter names, patch names, docs, code comments, test output, commit messages.
+- **Always reply in Italian** in the conversation, in plain language. Explain technical choices with musical/practical consequences ("what you will hear", "what you will see"), not just code terms.
 - Before large changes or new design decisions, **propose and wait for confirmation**. Small fixes inside the current milestone can be done directly.
 - Report honestly: what was built, what was tested and how, what is still missing or uncertain.
 
