@@ -136,4 +136,49 @@ private:
     juce::SmoothedValue<float> level { 1.0f }, slamAmt { 0.0f };
 };
 
+// A bass plugged into one input of a stereo interface arrives on one channel only (e.g. a stereo
+// track or the standalone app reading inputs 1+2). If one side stays 40 dB below the other, the
+// live side is copied across, so the sound comes out of both speakers. Hysteresis (back to stereo
+// only when the quiet side rises within 20 dB) and a 20 ms crossfade avoid flapping and clicks.
+// Ported from SubNova (autoMonoInput).
+struct AutoMonoInput
+{
+    void prepare (double sampleRate) { step = 1.0f / (float) juce::jmax (1, (int) (sampleRate * 0.02)); reset(); }
+    void reset() { rmsL = rmsR = copyL = copyR = 0.0f; side = 0; }
+
+    void process (float* L, float* R, int n)
+    {
+        float eL = 0.0f, eR = 0.0f;
+        for (int i = 0; i < n; ++i) { eL += L[i] * L[i]; eR += R[i] * R[i]; }
+        eL = std::sqrt (eL / (float) n); eR = std::sqrt (eR / (float) n);
+        constexpr float a = 0.2f, floor = 1.0e-5f;   // block smoothing; ~-100 dBFS = silence
+        rmsL += a * (eL - rmsL); rmsR += a * (eR - rmsR);
+        if (rmsL > floor || rmsR > floor)
+        {
+            if (side == 0)
+            {
+                if (rmsR < rmsL * 0.01f) side = 1;          // only left is live
+                else if (rmsL < rmsR * 0.01f) side = 2;     // only right is live
+            }
+            else if (side == 1 && rmsR > rmsL * 0.1f) side = 0;
+            else if (side == 2 && rmsL > rmsR * 0.1f) side = 0;
+        }
+        const float tL = side == 1 ? 1.0f : 0.0f, tR = side == 2 ? 1.0f : 0.0f;
+        for (int i = 0; i < n; ++i)
+        {
+            copyL += juce::jlimit (-step, step, tL - copyL);
+            copyR += juce::jlimit (-step, step, tR - copyR);
+            const float l = L[i], r = R[i];
+            R[i] = r + copyL * (l - r);
+            L[i] = l + copyR * (r - l);
+        }
+    }
+
+    int getSide() const { return side; }   // 0 stereo, 1 left only, 2 right only
+
+private:
+    float rmsL = 0, rmsR = 0, copyL = 0, copyR = 0, step = 0.001f;
+    int side = 0;
+};
+
 } // namespace bp

@@ -44,6 +44,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     bp::AudioGraph engine;
     bp::PatchModel patch { engine };
+    bp::AutoMonoInput autoMono;
     bp::InputStage inputStage;
     bp::OutputStage outputStage;
 

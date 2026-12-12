@@ -60,6 +60,7 @@ bool BipolarProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 void BipolarProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     maxBlock = juce::jmax (32, samplesPerBlock);
+    autoMono.prepare (sampleRate);
     inputStage.prepare (sampleRate);
     outputStage.prepare (sampleRate);
     patch.setAudioSettings (sampleRate, maxBlock);
@@ -77,6 +78,7 @@ void BipolarProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
 
     float* L = buffer.getWritePointer (0);
     float* R = buffer.getWritePointer (1);
+    if (numIn >= 2) autoMono.process (L, R, n);                 // bass on one input only -> both sides
 
     inputStage.process (L, R, n, pInGain->load(), pGateThr->load(), pGateHold->load(), pGateRel->load(), pTunerOn->load() > 0.5f);
     for (int off = 0; off < n; off += maxBlock)

@@ -358,6 +358,24 @@ int main()
         bool finite = true; for (float v : y) finite = finite && std::isfinite (v);
         check (finite, "Plugin: bass riff (low B, low E...) through the default rig, valid output");
 
+        // Bass on the right input only (stereo track / interface input 2): both speakers play
+        {
+            juce::AudioBuffer<float> buf (2, 512); juce::MidiBuffer midi;
+            double eL = 0, eR = 0;
+            for (int b = 0; b < 200; ++b)
+            {
+                for (int i = 0; i < 512; ++i)
+                {
+                    buf.setSample (0, i, 0.0f);
+                    buf.setSample (1, i, riff[(size_t) (b * 512 + i) % riff.size()]);
+                }
+                p.processBlock (buf, midi);
+                if (b >= 100) for (int i = 0; i < 512; ++i) { eL += buf.getSample (0, i) * buf.getSample (0, i); eR += buf.getSample (1, i) * buf.getSample (1, i); }
+            }
+            const float bal = (float) (10.0 * std::log10 ((eL + 1.0e-12) / (eR + 1.0e-12)));
+            check (std::abs (bal) < 1.0f && eL > 1.0e-3, "Bass on one input only: sound on both speakers", "L/R balance " + juce::String (bal, 2) + " dB");
+        }
+
         p.patch.loadMinimal(); p.runMessageThreadTasks();
         y = render (riff, 512);
 
