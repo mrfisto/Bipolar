@@ -33,6 +33,12 @@ public:
     juce::String loadNodeFile (int nodeId, int slot, const juce::File& file);   // e.g. an IR
     void clearNodeFile (int nodeId, int slot);
 
+    // Where a saved file (an IR) is looked for by name when its saved path does not exist,
+    // e.g. a patch made on another computer. Default: Documents/Bipolar/IR (sub-folders included).
+    static juce::File defaultFileFolder();
+    void setFileSearchFolder (const juce::File& folder) { fileSearchFolder = folder; }
+    juce::File resolveSavedFile (const juce::String& savedPath) const;   // {} when not found
+
     // Scenes: a snapshot of every node's parameters and bypass.
     void storeScene (int index);
     bool recallScene (int index);   // false if the scene is empty
@@ -51,6 +57,7 @@ public:
     juce::String name { "Init" };
 
 private:
+    juce::File fileSearchFolder { defaultFileFolder() };
     juce::String publish();               // validates the current graph and sends it to the engine
     juce::String tryCables (std::vector<Cable> candidate);
     GraphDesc describe (const std::vector<Cable>& cs) const;

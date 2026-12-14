@@ -65,7 +65,8 @@ to **100 = strongly touch-sensitive**. Attack and sustain can also be driven dif
 ### 3. The sound knows it lives in a mix (studio first)
 The real studio question is not "which amp" but "does the bass sit with the kick?".
 - **Kick drum sidechain input**: the sub steps aside on each kick, or distortion and gates lock to it
-  (essential with double kick).
+  (essential with double kick). Two sources: the kick **audio**, or the **MIDI notes** of a MIDI
+  drum track (pick the kick, snare or tom note; exact timing, follows velocity).
 - **Tempo and key aware**: rhythmic effects follow the song tempo; the harmonizer knows the key.
 - **"Does it translate?"**: keep the bass line audible on small speakers (phones, laptops) by adding
   harmonics in a controlled way.

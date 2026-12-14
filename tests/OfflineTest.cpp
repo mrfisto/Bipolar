@@ -592,6 +592,35 @@ int main()
             check (lerr.isEmpty() && m2.findNode (amp)->node->getFilePath (0) == tmp.getFullPathName() && xml.contains ("<File"),
                    "Amp + Cab: IR path saved in the patch and reloaded", lerr);
 
+            {   // Patch from another computer: the saved path does not exist here, the IR folder has the file.
+                auto lib = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("bipolar_test_irlib");
+                lib.deleteRecursively();
+                const auto found = lib.getChildFile ("Cabs").getChildFile ("BIPOLAR_TEST_IR.wav");
+                found.getParentDirectory().createDirectory();
+                tmp.copyFileTo (found);
+                bool allFound = true;
+                juce::String detail;
+                for (auto foreign : { juce::String ("/Users/someone/Desktop/old/bipolar_test_ir.wav"),
+                                      juce::String ("C:\\Users\\someone\\IR\\bipolar_test_ir.wav") })
+                {
+                    AudioGraph g3; PatchModel m3 (g3);
+                    m3.setAudioSettings (sr, block);
+                    m3.setFileSearchFolder (lib);
+                    const auto err3 = m3.fromValueTree (juce::ValueTree::fromXml (xml.replace (tmp.getFullPathName(), foreign)));
+                    const auto got = m3.findNode (amp)->node->getFilePath (0);
+                    allFound = allFound && err3.isEmpty() && got == found.getFullPathName();
+                    detail << got << " ";
+                }
+                AudioGraph g4; PatchModel m4 (g4);
+                m4.setAudioSettings (sr, block);
+                m4.setFileSearchFolder (lib);
+                const juce::String gone ("/nowhere/not_there.wav");
+                m4.fromValueTree (juce::ValueTree::fromXml (xml.replace (tmp.getFullPathName(), gone)));
+                const bool keepsMissing = m4.findNode (amp)->node->getFilePath (0) == gone;
+                check (allFound && keepsMissing, "Amp + Cab: IR from another computer found by name in the IR folder (macOS and Windows paths)", detail);
+                lib.deleteRecursively();
+            }
+
             m.clearNodeFile (amp, 0);
             auto back = run (g, riffA);
             float d2 = 0; for (int i = 12000; i < 48000; ++i) d2 = juce::jmax (d2, std::abs (back[(size_t) i] - builtIn[(size_t) i]));

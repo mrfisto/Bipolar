@@ -97,7 +97,7 @@ juce::String NodeView::fileButtonText (int slot) const
     const auto path = node->getFilePath (slot);
     if (path.isEmpty()) return node->getFileSlotName (slot) + ": load...";
     const juce::File f (juce::File::isAbsolutePath (path) ? path : juce::String());
-    return node->getFileSlotName (slot) + ": " + (f.existsAsFile() ? f.getFileNameWithoutExtension() : "missing " + path.fromLastOccurrenceOf ("/", false, false));
+    return node->getFileSlotName (slot) + ": " + (f.existsAsFile() ? f.getFileNameWithoutExtension() : "missing " + path.fromLastOccurrenceOf ("/", false, false).fromLastOccurrenceOf ("\\", false, false));
 }
 
 void NodeView::showFileMenu (int slot)
@@ -111,7 +111,7 @@ void NodeView::showFileMenu (int slot)
         if (safe == nullptr) return;
         if (r == 2) { safe->canvas.patch.clearNodeFile (safe->id, slot); safe->syncFromModel(); }
         if (r != 1) return;
-        auto start = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Bipolar").getChildFile ("IR");
+        auto start = PatchModel::defaultFileFolder();
         if (! start.isDirectory()) start = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
         safe->chooser = std::make_unique<juce::FileChooser> ("Load impulse response", start, "*.wav;*.aif;*.aiff");
         safe->chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,

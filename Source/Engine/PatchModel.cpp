@@ -116,6 +116,28 @@ void PatchModel::setParam (int nodeId, const juce::String& paramId, float value)
         if (auto* p = e->node->findParam (paramId)) p->set (value);
 }
 
+juce::File PatchModel::defaultFileFolder()
+{
+    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Bipolar").getChildFile ("IR");
+}
+
+juce::File PatchModel::resolveSavedFile (const juce::String& savedPath) const
+{
+    if (savedPath.isEmpty()) return {};
+    if (juce::File::isAbsolutePath (savedPath))
+    {
+        const juce::File f (savedPath);
+        if (f.existsAsFile()) return f;
+    }
+    // The path may come from macOS or Windows: take the name after either separator.
+    const auto name = savedPath.fromLastOccurrenceOf ("/", false, false).fromLastOccurrenceOf ("\\", false, false);
+    if (name.isEmpty() || ! fileSearchFolder.isDirectory()) return {};
+    for (const auto& entry : juce::RangedDirectoryIterator (fileSearchFolder, true, "*", juce::File::findFiles))
+        if (entry.getFile().getFileName().equalsIgnoreCase (name))
+            return entry.getFile();
+    return {};
+}
+
 juce::String PatchModel::loadNodeFile (int nodeId, int slot, const juce::File& file)
 {
     auto* e = findNode (nodeId);
@@ -277,8 +299,10 @@ juce::String PatchModel::fromValueTree (const juce::ValueTree& v)
             {
                 const int slot = f["slot"];
                 const juce::String path = f["path"].toString();
-                const juce::File file (juce::File::isAbsolutePath (path) ? path : juce::String());
-                // A missing file keeps its path (the patch can be fixed later); the cab falls back to built-in.
+                // The saved path first, then a file with the same name in the IR folder (another
+                // computer). A file not found keeps its path (the patch can be fixed later); the cab
+                // falls back to built-in.
+                const juce::File file = resolveSavedFile (path);
                 if (! file.existsAsFile() || node->loadFile (slot, file).isNotEmpty())
                     node->rememberFilePath (slot, path);
             }
